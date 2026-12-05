@@ -813,7 +813,7 @@ export function BlockSheet(props: BlockSheetProps) {
 									return (
 										<div key={exercise.columnId} className="grid-head">
 											<b className="accent">{letter(col)}</b>
-											<span className="truncate">{exercise.name}</span>
+											<span className="wrap">{exercise.name}</span>
 											{summary ? (
 												<button
 													type="button"
