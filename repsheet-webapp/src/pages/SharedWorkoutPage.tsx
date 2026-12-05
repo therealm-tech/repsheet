@@ -49,7 +49,7 @@ export function SharedWorkoutPage({
 					‹
 				</Link>
 				<h1 className="workout-title">
-					<span className="strong truncate">{w.name}</span>
+					<span className="strong wrap">{w.name}</span>
 					<span className="muted small">{meta}</span>
 				</h1>
 				<span className="icon-spacer" />

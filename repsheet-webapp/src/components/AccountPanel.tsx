@@ -67,10 +67,10 @@ export function AccountPanel() {
 	return (
 		<div className="account-panel">
 			<span className="row-tight">
-				<span className="strong truncate">{user?.name}</span>
+				<span className="strong wrap">{user?.name}</span>
 				{superAdmin ? <RoleTag value="superAdmin" /> : null}
 			</span>
-			<span className="muted small truncate">{user?.email}</span>
+			<span className="muted small wrap">{user?.email}</span>
 			{user ? (
 				<>
 					<div>

@@ -35,6 +35,10 @@ body,
 	min-height: 100%;
 }
 
+p {
+	max-width: 75ch;
+}
+
 body {
 	background: var(--bg);
 	color: var(--ink);
@@ -189,6 +193,11 @@ ol {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
+}
+
+.wrap {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 
 /* ---------- type ---------- */
@@ -1353,13 +1362,10 @@ ol {
 	gap: 1px;
 	min-width: 0;
 	padding: 0 18px;
+	text-align: center;
 	font-size: 11px;
 	font-weight: 650;
 	color: var(--muted);
-}
-
-.grid-head .truncate {
-	max-width: 100%;
 }
 
 /* The chip may use the room the padding keeps for the replace and remove buttons. */
@@ -1710,7 +1716,7 @@ ol {
 	color: var(--muted);
 	font-size: 13px;
 	text-align: center;
-	margin-top: 4px;
+	margin: 4px auto 0;
 }
 
 .account {

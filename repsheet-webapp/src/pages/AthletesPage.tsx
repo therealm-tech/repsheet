@@ -62,7 +62,7 @@ function AthleteRow({ athlete, sessions, failed }: AthleteRowProps) {
 					) : null}
 				</span>
 				{detail ? (
-					<span className="muted small line-block truncate">{detail}</span>
+					<span className="muted small line-block wrap">{detail}</span>
 				) : null}
 			</span>
 			{tag ? <span className={tag.className}>{tag.label}</span> : null}

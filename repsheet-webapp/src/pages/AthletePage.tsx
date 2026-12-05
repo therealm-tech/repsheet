@@ -263,7 +263,7 @@ export function AthletePage({ athleteId }: { athleteId: string }) {
 				>
 					‹
 				</Link>
-				<h1 className="display page-title center grow truncate">
+				<h1 className="display page-title center grow wrap">
 					{athlete.data?.name ?? ""}
 				</h1>
 				{managed ? (

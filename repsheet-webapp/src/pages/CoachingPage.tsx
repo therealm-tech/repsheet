@@ -17,7 +17,7 @@ function AccountLine({ account }: { account: LinkedAccount }) {
 			</span>
 			<span className="grow">
 				<span className="strong">{account.name}</span>
-				<span className="muted small line-block truncate">
+				<span className="muted small line-block wrap">
 					{account.email} ·{" "}
 					{t("coaching.since", { date: formatShortInstant(account.linkedAt) })}
 				</span>
