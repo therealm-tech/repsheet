@@ -15,6 +15,22 @@
 	--danger: #e5534b;
 	--font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
 	--font-body: "Manrope Variable", "Segoe UI", system-ui, sans-serif;
+	--font-size-xs: 12px;
+	--font-size-sm: 13px;
+	--font-size-md: 15px;
+	--font-size-lg: 19px;
+	--font-size-xl: 28px;
+	--weight-regular: 400;
+	--weight-semibold: 650;
+	--weight-bold: 700;
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 24px;
+	--space-6: 32px;
+	--space-7: 48px;
+	--ex-indent: calc(20px + var(--space-2));
 	--radius: 16px;
 	--radius-small: 12px;
 	--tabbar-height: 64px;
@@ -43,7 +59,7 @@ body {
 	background: var(--bg);
 	color: var(--ink);
 	font-family: var(--font-body);
-	font-size: 15px;
+	font-size: var(--font-size-md);
 	line-height: 1.45;
 	font-variant-numeric: tabular-nums;
 	-webkit-tap-highlight-color: transparent;
@@ -119,10 +135,10 @@ ol {
 .screen {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
-	padding: calc(10px + env(safe-area-inset-top, 0px))
-		max(16px, env(safe-area-inset-right, 0px)) 24px
-		max(16px, env(safe-area-inset-left, 0px));
+	gap: var(--space-3);
+	padding: calc(var(--space-2) + env(safe-area-inset-top, 0px))
+		max(var(--space-4), env(safe-area-inset-right, 0px)) var(--space-5)
+		max(var(--space-4), env(safe-area-inset-left, 0px));
 }
 
 .screen.with-fab {
@@ -137,32 +153,32 @@ ol {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 10px;
+	gap: var(--space-2);
 	min-height: 44px;
 }
 
 .row {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: var(--space-2);
 }
 
 .row-tight {
 	display: inline-flex;
 	align-items: center;
-	gap: 6px;
+	gap: var(--space-1);
 }
 
 .stack {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: var(--space-3);
 }
 
 .stack-tight {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: var(--space-2);
 }
 
 .grow {
@@ -197,7 +213,7 @@ ol {
 	display: block;
 	width: 24px;
 	height: 24px;
-	margin: 24px auto;
+	margin: var(--space-5) auto;
 	border: 2px solid var(--line);
 	border-top-color: var(--orange);
 	border-radius: 50%;
@@ -223,26 +239,26 @@ ol {
 
 .display {
 	font-family: var(--font-display);
-	font-weight: 700;
+	font-weight: var(--weight-bold);
 	letter-spacing: 0.01em;
 	text-wrap: balance;
 }
 
 .page-title {
-	font-size: 28px;
+	font-size: var(--font-size-xl);
 	line-height: 1.1;
 }
 
 .section-title {
-	font-size: 19px;
+	font-size: var(--font-size-lg);
 }
 
 .sheet-title {
-	font-size: 22px;
+	font-size: var(--font-size-lg);
 }
 
 .big-number {
-	font-size: 30px;
+	font-size: var(--font-size-xl);
 	line-height: 1;
 }
 
@@ -251,41 +267,41 @@ ol {
 }
 
 .small {
-	font-size: 12.5px;
+	font-size: var(--font-size-sm);
 }
 
 .strong {
-	font-weight: 650;
+	font-weight: var(--weight-semibold);
 }
 
 .accent {
 	color: var(--orange);
-	font-weight: 700;
+	font-weight: var(--weight-bold);
 }
 
 .up {
 	color: var(--ok);
-	font-weight: 650;
+	font-weight: var(--weight-semibold);
 }
 
 .down {
 	color: var(--muted);
-	font-weight: 650;
+	font-weight: var(--weight-semibold);
 }
 
 .label {
 	display: block;
-	font-size: 12px;
+	font-size: var(--font-size-sm);
 	color: var(--muted);
-	margin-bottom: 6px;
-	font-weight: 600;
+	margin-bottom: var(--space-1);
+	font-weight: var(--weight-semibold);
 	letter-spacing: 0.02em;
 }
 
 .empty {
 	color: var(--muted);
-	font-size: 14px;
-	padding: 12px 2px;
+	font-size: var(--font-size-sm);
+	padding: var(--space-3) var(--space-1);
 }
 
 .empty a {
@@ -294,14 +310,14 @@ ol {
 
 .error-text {
 	color: var(--danger);
-	font-size: 13.5px;
-	font-weight: 600;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
 }
 
 .timer {
 	font-family: var(--font-display);
-	font-size: 15px;
-	font-weight: 700;
+	font-size: var(--font-size-md);
+	font-weight: var(--weight-bold);
 	color: var(--orange);
 }
 
@@ -309,19 +325,19 @@ ol {
 	background: var(--surface);
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
-	padding: 14px;
+	padding: var(--space-3);
 }
 
 .btn {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	gap: 8px;
+	gap: var(--space-2);
 	min-height: 48px;
-	padding: 0 16px;
+	padding: 0 var(--space-4);
 	border-radius: 14px;
-	font-weight: 650;
-	font-size: 15px;
+	font-weight: var(--weight-semibold);
+	font-size: var(--font-size-md);
 	background: var(--surface-2);
 	text-align: center;
 }
@@ -339,14 +355,14 @@ ol {
 
 .btn-small {
 	min-height: 40px;
-	font-size: 13.5px;
+	font-size: var(--font-size-sm);
 }
 
 .btn-danger {
 	background: var(--danger);
 	color: #fff;
 	width: 100%;
-	margin-top: 8px;
+	margin-top: var(--space-2);
 }
 
 .btn-danger-ghost {
@@ -372,14 +388,14 @@ ol {
 	transform: translateX(-50%);
 	width: min(var(--column), 100%);
 	bottom: 0;
-	padding: 0 max(16px, env(safe-area-inset-right, 0px))
-		calc(16px + env(safe-area-inset-bottom, 0px))
-		max(16px, env(safe-area-inset-left, 0px));
+	padding: 0 max(var(--space-4), env(safe-area-inset-right, 0px))
+		calc(var(--space-4) + env(safe-area-inset-bottom, 0px))
+		max(var(--space-4), env(safe-area-inset-left, 0px));
 	z-index: 5;
 }
 
 .fab:has(.session-actions) {
-	padding-top: 12px;
+	padding-top: var(--space-3);
 	background: linear-gradient(to top, var(--bg) 75%, transparent);
 }
 
@@ -387,7 +403,7 @@ ol {
    row anchored at the bottom would cover it. */
 .app:has(> .tabbar) .fab {
 	bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
-	padding-bottom: 12px;
+	padding-bottom: var(--space-3);
 }
 
 .icon-button {
@@ -398,7 +414,7 @@ ol {
 	display: grid;
 	place-items: center;
 	color: var(--muted);
-	font-size: 16px;
+	font-size: var(--font-size-md);
 	flex: none;
 }
 
@@ -410,12 +426,12 @@ ol {
 .mini-button {
 	min-width: 26px;
 	height: 26px;
-	padding: 0 6px;
+	padding: 0 var(--space-1);
 	border-radius: 8px;
 	background: var(--surface-2);
 	color: var(--muted);
-	font-size: 11px;
-	font-weight: 700;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-bold);
 }
 
 .mini-button.on {
@@ -425,9 +441,9 @@ ol {
 
 .link-button {
 	color: var(--orange);
-	font-weight: 650;
-	font-size: 13.5px;
-	padding: 6px 0;
+	font-weight: var(--weight-semibold);
+	font-size: var(--font-size-sm);
+	padding: var(--space-1) 0;
 	text-align: left;
 }
 
@@ -437,7 +453,7 @@ ol {
 	border-radius: var(--radius-small);
 	background: var(--surface);
 	border: 1px solid var(--line);
-	padding: 0 14px;
+	padding: 0 var(--space-3);
 	/* iOS Safari zooms the page on focus below 16px and never zooms back out,
 	   leaving it wider than the screen. */
 	font-size: 16px;
@@ -463,27 +479,25 @@ ol {
 .input-small {
 	width: 76px;
 	min-height: 36px;
-	padding: 0 10px;
+	padding: 0 var(--space-2);
 }
 
 .textarea {
 	min-height: 72px;
-	padding: 10px 14px;
+	padding: var(--space-2) var(--space-3);
 	resize: vertical;
 }
 
 .tag {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	font-size: 11px;
-	font-weight: 700;
-	padding: 3px 8px;
+	gap: var(--space-1);
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-semibold);
+	padding: var(--space-1) var(--space-2);
 	border-radius: 99px;
 	background: var(--surface-2);
 	color: var(--muted);
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
 	white-space: nowrap;
 }
 
@@ -510,34 +524,32 @@ ol {
 
 .draft-banner,
 .logging-for {
-	padding: 10px 12px;
+	padding: var(--space-2) var(--space-3);
 	border-radius: var(--radius-small);
 	background: var(--coach-soft);
 }
 
 .tag-button {
-	padding: 9px 12px;
+	padding: var(--space-2) var(--space-3);
 }
 
 .tag-label {
-	text-transform: none;
-	letter-spacing: 0;
 	max-width: 100%;
 }
 
 .label-badges {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 4px;
-	margin: 4px 0 0;
+	gap: var(--space-1);
+	margin: var(--space-1) 0 0;
 	padding: 0;
 	list-style: none;
 }
 
 .tag-remove {
-	margin-right: -4px;
-	padding: 0 4px;
-	font-size: 14px;
+	margin-right: calc(-1 * var(--space-1));
+	padding: 0 var(--space-1);
+	font-size: var(--font-size-sm);
 	line-height: 1;
 	color: inherit;
 	background: none;
@@ -553,18 +565,18 @@ ol {
 	display: flex;
 	background: var(--surface);
 	border-radius: var(--radius-small);
-	padding: 3px;
-	gap: 3px;
+	padding: var(--space-1);
+	gap: var(--space-1);
 }
 
 .segmented label {
 	flex: 1;
 	text-align: center;
 	cursor: pointer;
-	padding: 9px 4px;
+	padding: var(--space-2) var(--space-1);
 	border-radius: 9px;
-	font-size: 13px;
-	font-weight: 650;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
 	color: var(--muted);
 }
 
@@ -580,13 +592,13 @@ ol {
 .chips {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 6px;
+	gap: var(--space-1);
 }
 
 .chip {
-	font-size: 12px;
-	font-weight: 650;
-	padding: 5px 10px;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-semibold);
+	padding: var(--space-1) var(--space-2);
 	border-radius: 99px;
 	background: var(--surface-2);
 	color: var(--muted);
@@ -612,18 +624,18 @@ ol {
 	display: inline-flex;
 	flex-wrap: wrap;
 	justify-content: center;
-	gap: 2px;
-	padding: 2px;
+	gap: var(--space-1);
+	padding: var(--space-1);
 	border-radius: 8px;
 	background: var(--surface-2);
 	flex: none;
 }
 
 .mini-seg button {
-	font-size: 11px;
-	font-weight: 700;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-bold);
 	line-height: 1.2;
-	padding: 4px 7px;
+	padding: var(--space-1) var(--space-2);
 	border-radius: 6px;
 	color: var(--muted);
 }
@@ -636,12 +648,12 @@ ol {
 .switch-confirm {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
-	padding: 12px;
+	gap: var(--space-2);
+	padding: var(--space-3);
 	border: 1px solid var(--orange);
 	border-radius: var(--radius-small);
 	background: var(--orange-soft);
-	font-size: 13.5px;
+	font-size: var(--font-size-sm);
 }
 
 .confirm[open] > summary {
@@ -649,7 +661,7 @@ ol {
 }
 
 .list {
-	padding: 2px 14px;
+	padding: var(--space-1) var(--space-3);
 }
 
 .list > li {
@@ -663,8 +675,8 @@ ol {
 .list-item {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 11px 0;
+	gap: var(--space-2);
+	padding: var(--space-3) 0;
 	width: 100%;
 	text-align: left;
 }
@@ -696,14 +708,12 @@ ol {
 
 .date-icon b {
 	font-family: var(--font-display);
-	font-size: 18px;
+	font-size: var(--font-size-lg);
 }
 
 .date-icon span {
-	font-size: 9.5px;
-	font-weight: 700;
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-semibold);
 	color: inherit;
 	opacity: 0.75;
 }
@@ -733,23 +743,23 @@ ol {
 	display: flex;
 	flex-direction: column;
 	justify-content: center;
-	gap: 22px;
-	padding: 24px max(24px, env(safe-area-inset-right, 0px)) 32px
-		max(24px, env(safe-area-inset-left, 0px));
+	gap: var(--space-5);
+	padding: var(--space-5) max(var(--space-5), env(safe-area-inset-right, 0px))
+		var(--space-6) max(var(--space-5), env(safe-area-inset-left, 0px));
 }
 
 .auth-brand {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 6px;
+	gap: var(--space-1);
 	color: var(--ink);
 }
 
 .auth-title {
-	font-size: 38px;
+	font-size: var(--font-size-xl);
 	line-height: 1;
-	margin-top: 6px;
+	margin-top: var(--space-1);
 }
 
 .menu {
@@ -764,17 +774,17 @@ ol {
 	background: var(--surface);
 	border: 1px solid var(--line);
 	border-radius: var(--radius-small);
-	padding: 12px;
+	padding: var(--space-3);
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: var(--space-2);
 	min-width: 200px;
 }
 
 .week {
 	display: grid;
 	grid-template-columns: repeat(7, 1fr);
-	gap: 6px;
+	gap: var(--space-1);
 }
 
 .day {
@@ -784,8 +794,8 @@ ol {
 	display: grid;
 	place-items: center;
 	font-family: var(--font-display);
-	font-weight: 700;
-	font-size: 17px;
+	font-weight: var(--weight-bold);
+	font-size: var(--font-size-md);
 	color: var(--muted);
 }
 
@@ -802,11 +812,11 @@ ol {
 .block {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: var(--space-1);
 	width: 100%;
 	text-align: left;
 	border-radius: var(--radius);
-	padding: 12px 14px;
+	padding: var(--space-3) var(--space-3);
 	background: var(--surface);
 	border: 1px solid var(--line);
 }
@@ -817,19 +827,19 @@ ol {
 }
 
 .block.editable {
-	gap: 8px;
+	gap: var(--space-2);
 }
 
 .block-head {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	margin-bottom: 4px;
+	gap: var(--space-2);
+	margin-bottom: var(--space-1);
 }
 
 .block-head b {
 	font-family: var(--font-display);
-	font-size: 16px;
+	font-size: var(--font-size-md);
 	color: var(--muted);
 }
 
@@ -840,7 +850,7 @@ ol {
 /* A block card with, on its right, the grip and the buttons that move it. */
 .reorderable {
 	display: flex;
-	gap: 8px;
+	gap: var(--space-2);
 }
 
 .reorderable > .block {
@@ -852,7 +862,7 @@ ol {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 4px;
+	gap: var(--space-1);
 	flex: none;
 }
 
@@ -895,8 +905,8 @@ ol {
 .ex {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 5px 0;
+	gap: var(--space-2);
+	padding: var(--space-1) 0;
 }
 
 .ex-letter {
@@ -906,8 +916,8 @@ ol {
 	background: var(--surface-2);
 	display: grid;
 	place-items: center;
-	font-size: 11px;
-	font-weight: 800;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-bold);
 	color: var(--orange);
 	flex: none;
 }
@@ -915,38 +925,38 @@ ol {
 .ex-name {
 	flex: 1;
 	min-width: 0;
-	font-weight: 550;
+	font-weight: var(--weight-semibold);
 }
 
 .ex-choices {
 	display: block;
-	font-size: 12px;
-	font-weight: 500;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-regular);
 	color: var(--muted);
 }
 
 .ex-value {
 	color: var(--muted);
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	text-align: right;
 }
 
 .thread {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	margin-top: 6px;
-	padding: 9px 10px;
+	gap: var(--space-2);
+	margin-top: var(--space-1);
+	padding: var(--space-2) var(--space-2);
 	border-radius: 10px;
 	background: var(--orange-soft);
-	font-size: 13.5px;
+	font-size: var(--font-size-sm);
 }
 
 .thread-head {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	font-size: 11.5px;
+	gap: var(--space-1);
+	font-size: var(--font-size-xs);
 	color: var(--muted);
 }
 
@@ -958,7 +968,7 @@ ol {
 
 .comment {
 	display: flex;
-	gap: 8px;
+	gap: var(--space-2);
 	align-items: flex-start;
 }
 
@@ -970,13 +980,13 @@ ol {
 }
 
 .comment-who {
-	font-size: 11.5px;
+	font-size: var(--font-size-xs);
 	color: var(--muted);
 }
 
 .comment-who b {
 	color: var(--ink);
-	font-weight: 650;
+	font-weight: var(--weight-semibold);
 }
 
 .comment-text {
@@ -1001,8 +1011,8 @@ ol {
 	display: grid;
 	place-items: center;
 	flex: none;
-	font-size: 10.5px;
-	font-weight: 800;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-bold);
 	color: var(--bg);
 	background: var(--surface-2);
 }
@@ -1018,18 +1028,18 @@ ol {
 .compose {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	gap: var(--space-1);
 }
 
 .compose-row {
 	display: flex;
-	gap: 6px;
+	gap: var(--space-1);
 	align-items: flex-end;
 }
 
 .compose-input {
 	min-height: 44px;
-	padding: 10px 12px;
+	padding: var(--space-2) var(--space-3);
 	background: var(--bg);
 	resize: none;
 }
@@ -1037,7 +1047,7 @@ ol {
 .compose-actions {
 	display: flex;
 	justify-content: flex-end;
-	gap: 16px;
+	gap: var(--space-4);
 }
 
 .send-button {
@@ -1052,8 +1062,8 @@ ol {
 }
 
 .comments-title {
-	font-size: 13px;
-	font-weight: 650;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
 }
 
 .folded-threads {
@@ -1065,18 +1075,18 @@ ol {
 .folded {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	padding: 4px 0 8px;
+	gap: var(--space-1);
+	padding: var(--space-1) 0 var(--space-2);
 	border-bottom: 1px solid var(--line);
 }
 
 .folded-head {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: var(--space-2);
 	min-height: 40px;
-	font-size: 14px;
-	font-weight: 600;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
 	text-align: left;
 }
 
@@ -1090,14 +1100,14 @@ ol {
 
 .folded-action {
 	color: var(--orange);
-	font-size: 13px;
-	font-weight: 650;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
 }
 
 .folded-count {
 	color: var(--muted);
-	font-size: 12px;
-	font-weight: 700;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-bold);
 }
 
 .folded-count.coach {
@@ -1105,8 +1115,8 @@ ol {
 }
 
 .folded-preview {
-	padding-left: 28px;
-	font-size: 12.5px;
+	padding-left: var(--ex-indent);
+	font-size: var(--font-size-sm);
 	color: var(--muted);
 	white-space: nowrap;
 	overflow: hidden;
@@ -1115,11 +1125,11 @@ ol {
 
 .folded-preview b {
 	color: var(--ink);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }
 
 .folded-body {
-	padding-left: 28px;
+	padding-left: var(--ex-indent);
 }
 
 .folded-body .thread {
@@ -1130,7 +1140,7 @@ ol {
 
 .folded-body .compose-input {
 	min-height: 38px;
-	padding: 8px 12px;
+	padding: var(--space-2) var(--space-3);
 	background: var(--surface);
 }
 
@@ -1147,28 +1157,26 @@ ol {
 .instructions {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	padding: 10px 12px;
+	gap: var(--space-1);
+	padding: var(--space-2) var(--space-3);
 	border-radius: var(--radius-small);
 	background: var(--orange-soft);
 }
 
 .instructions-title {
 	display: flex;
-	gap: 6px;
+	gap: var(--space-1);
 	align-items: center;
-	font-size: 11px;
-	font-weight: 700;
-	letter-spacing: 0.05em;
-	text-transform: uppercase;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
 	color: var(--orange);
 }
 
 .instruction {
 	display: flex;
-	gap: 8px;
+	gap: var(--space-2);
 	align-items: flex-start;
-	font-size: 13.5px;
+	font-size: var(--font-size-sm);
 }
 
 .instruction .ex-letter {
@@ -1178,8 +1186,8 @@ ol {
 .instruction-field {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 0 0 6px 28px;
+	gap: var(--space-2);
+	padding: 0 0 var(--space-2) var(--ex-indent);
 }
 
 .instruction-field .input {
@@ -1190,17 +1198,17 @@ ol {
 
 .plan-since {
 	display: block;
-	padding: 0 0 2px 28px;
-	font-size: 12px;
+	padding: 0 0 var(--space-1) var(--ex-indent);
+	font-size: var(--font-size-xs);
 	color: var(--coach);
 }
 
 .plan-note {
 	display: flex;
-	gap: 6px;
+	gap: var(--space-1);
 	align-items: center;
-	padding: 0 0 4px 28px;
-	font-size: 12.5px;
+	padding: 0 0 var(--space-1) var(--ex-indent);
+	font-size: var(--font-size-sm);
 	color: var(--muted);
 	font-style: italic;
 }
@@ -1211,15 +1219,15 @@ ol {
 
 .ex-value.planned-value {
 	color: var(--ink);
-	font-weight: 700;
+	font-weight: var(--weight-bold);
 }
 
 .instruction-planned {
 	display: flex;
-	gap: 6px;
+	gap: var(--space-1);
 	align-items: center;
-	padding: 0 0 4px 28px;
-	font-size: 12.5px;
+	padding: 0 0 var(--space-1) var(--ex-indent);
+	font-size: var(--font-size-sm);
 	color: var(--ink);
 }
 
@@ -1246,12 +1254,12 @@ ol {
 	background: var(--bg);
 	border-radius: 24px 24px 0 0;
 	border-top: 1px solid var(--line);
-	padding: 10px max(16px, env(safe-area-inset-right, 0px))
-		calc(16px + env(safe-area-inset-bottom, 0px))
-		max(16px, env(safe-area-inset-left, 0px));
+	padding: var(--space-2) max(var(--space-4), env(safe-area-inset-right, 0px))
+		calc(var(--space-4) + env(safe-area-inset-bottom, 0px))
+		max(var(--space-4), env(safe-area-inset-left, 0px));
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: var(--space-3);
 }
 
 .sheet-grab {
@@ -1259,7 +1267,7 @@ ol {
 	height: 5px;
 	border-radius: 9px;
 	background: var(--line);
-	margin: 0 auto 2px;
+	margin: 0 auto var(--space-1);
 	flex: none;
 }
 
@@ -1268,22 +1276,22 @@ ol {
 	overflow-y: auto;
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: var(--space-3);
 	min-height: 0;
 }
 
 .last-time {
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
+	gap: var(--space-1);
 }
 
 /* An athlete's last time, set by set, in the coach's colour. */
 .last-sets {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
-	padding: 10px 12px;
+	gap: var(--space-1);
+	padding: var(--space-2) var(--space-3);
 	border-radius: var(--radius-small);
 	border: 1px solid rgba(110, 168, 245, 0.45);
 	background: var(--coach-soft);
@@ -1292,8 +1300,8 @@ ol {
 .last-sets-head {
 	display: flex;
 	justify-content: space-between;
-	gap: 8px;
-	font-size: 12px;
+	gap: var(--space-2);
+	font-size: var(--font-size-xs);
 	color: var(--muted);
 }
 
@@ -1303,35 +1311,35 @@ ol {
 
 .last-sets-head .ex-letter {
 	display: inline-grid;
-	margin-right: 6px;
+	margin-right: var(--space-1);
 	background: var(--surface);
 	color: var(--ink);
 }
 
 .last-sets-list {
 	display: flex;
-	gap: 6px;
+	gap: var(--space-1);
 	flex-wrap: wrap;
 }
 
 .last-sets-list span {
-	padding: 3px 8px;
+	padding: var(--space-1) var(--space-2);
 	border-radius: 8px;
 	background: var(--surface);
-	font-size: 12.5px;
-	font-weight: 650;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
 }
 
 .last-sets-list span.warmup {
 	opacity: 0.55;
-	font-weight: 500;
+	font-weight: var(--weight-regular);
 }
 
 .planned-legend {
 	display: flex;
-	gap: 6px;
+	gap: var(--space-1);
 	align-items: center;
-	font-size: 11.5px;
+	font-size: var(--font-size-xs);
 	color: var(--muted);
 }
 
@@ -1348,15 +1356,15 @@ ol {
 	   would squeeze the grid and scroll it inside, hiding its header row and cutting rounds. */
 	flex: none;
 	/* Room for the active cell's ring, which the scroll container would clip. */
-	padding: 3px;
+	padding: var(--space-1);
 	/* Vertical only: a horizontal negative margin overflows the sheet body and shows a scrollbar. */
-	margin: -3px 0;
+	margin: calc(-1 * var(--space-1)) 0;
 }
 
 .set-grid {
 	display: grid;
-	gap: 6px;
-	font-size: 13px;
+	gap: var(--space-1);
+	font-size: var(--font-size-sm);
 }
 
 .grid-head {
@@ -1364,25 +1372,25 @@ ol {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 1px;
+	gap: var(--space-1);
 	min-width: 0;
-	padding: 0 18px;
+	padding: 0 var(--space-4);
 	text-align: center;
-	font-size: 11px;
-	font-weight: 650;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
 	color: var(--muted);
 }
 
 /* The chip may use the room the padding keeps for the replace and remove buttons. */
 .choice-chip {
 	max-width: calc(100% + 32px);
-	margin: 4px -16px 0;
-	padding: 3px 9px;
+	margin: var(--space-1) calc(-1 * var(--space-4)) 0;
+	padding: var(--space-1) var(--space-2);
 	border-radius: 99px;
 	background: var(--surface-2);
 	color: var(--ink);
-	font-size: 11px;
-	font-weight: 650;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-semibold);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -1396,15 +1404,15 @@ ol {
 	grid-column: 1 / -1;
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	padding: 10px 12px;
+	gap: var(--space-2);
+	padding: var(--space-2) var(--space-3);
 	border-radius: var(--radius-small);
 	background: var(--surface);
 }
 
 .choice-caption {
-	font-size: 11px;
-	font-weight: 650;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-semibold);
 	color: var(--muted);
 }
 
@@ -1415,7 +1423,7 @@ ol {
 
 .choice-panel .mini-seg button {
 	flex: 1;
-	padding: 6px 4px;
+	padding: var(--space-1) var(--space-1);
 }
 
 .grid-head-remove,
@@ -1426,7 +1434,7 @@ ol {
 	width: 18px;
 	height: 18px;
 	border-radius: 6px;
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	line-height: 1;
 	color: var(--muted);
 }
@@ -1449,23 +1457,23 @@ ol {
 	flex-direction: column;
 	justify-content: center;
 	align-items: flex-start;
-	gap: 4px;
+	gap: var(--space-1);
 	min-width: 0;
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 	color: var(--muted);
 }
 
 .grid-round.on {
 	color: var(--orange);
-	font-weight: 650;
+	font-weight: var(--weight-semibold);
 }
 
 .warmup-toggle {
-	padding: 3px 7px;
+	padding: var(--space-1) var(--space-2);
 	border: 1px dashed var(--line);
 	border-radius: 99px;
-	font-size: 10.5px;
-	font-weight: 650;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-semibold);
 	color: var(--muted);
 }
 
@@ -1479,7 +1487,7 @@ ol {
 .cell {
 	min-width: 0;
 	min-height: 54px;
-	padding: 6px 4px;
+	padding: var(--space-1) var(--space-1);
 	border: 1px solid transparent;
 	border-radius: 10px;
 	background: var(--surface);
@@ -1487,12 +1495,12 @@ ol {
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
-	gap: 2px;
+	gap: var(--space-1);
 	line-height: 1.15;
 }
 
 .cell b {
-	font-size: 15px;
+	font-size: var(--font-size-md);
 	white-space: nowrap;
 }
 
@@ -1501,12 +1509,12 @@ ol {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	color: var(--muted);
 }
 
 .cell .missing {
-	font-weight: 500;
+	font-weight: var(--weight-regular);
 	color: var(--muted);
 }
 
@@ -1516,7 +1524,7 @@ ol {
 }
 
 .cell .cell-empty {
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 }
 
 .cell.active {
@@ -1543,8 +1551,8 @@ ol {
 	display: flex;
 	align-items: baseline;
 	justify-content: space-between;
-	gap: 8px;
-	font-size: 13px;
+	gap: var(--space-2);
+	font-size: var(--font-size-sm);
 	color: var(--muted);
 }
 
@@ -1553,18 +1561,18 @@ ol {
 }
 
 .link-button.danger {
-	font-size: 12.5px;
+	font-size: var(--font-size-sm);
 	color: var(--danger);
 }
 
 .stepper {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: var(--space-2);
 	background: var(--surface);
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
-	padding: 10px;
+	padding: var(--space-2);
 }
 
 .stepper-key {
@@ -1574,8 +1582,8 @@ ol {
 	background: var(--surface-2);
 	display: grid;
 	place-items: center;
-	font-size: 26px;
-	font-weight: 600;
+	font-size: var(--font-size-lg);
+	font-weight: var(--weight-semibold);
 	flex: none;
 }
 
@@ -1591,21 +1599,21 @@ ol {
 	flex-direction: column;
 	align-items: center;
 	text-align: center;
-	gap: 2px;
+	gap: var(--space-1);
 }
 
 .stepper-field {
 	display: flex;
 	align-items: baseline;
 	justify-content: center;
-	gap: 6px;
+	gap: var(--space-1);
 	width: 100%;
 }
 
 .stepper-input {
 	font-family: var(--font-display);
-	font-weight: 700;
-	font-size: 32px;
+	font-weight: var(--weight-bold);
+	font-size: var(--font-size-xl);
 	line-height: 1;
 	text-align: center;
 	width: 100%;
@@ -1613,7 +1621,7 @@ ol {
 	background: var(--surface-2);
 	border: 1px solid var(--line);
 	border-radius: 10px;
-	padding: 6px 4px;
+	padding: var(--space-1) var(--space-1);
 	color: var(--ink);
 }
 
@@ -1628,13 +1636,13 @@ ol {
 
 .stepper-unit {
 	color: var(--muted);
-	font-weight: 600;
+	font-weight: var(--weight-semibold);
 }
 
 .chart-card {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: var(--space-1);
 }
 
 .chart {
@@ -1652,7 +1660,7 @@ ol {
 
 .chart-label {
 	fill: var(--muted);
-	font-size: 10px;
+	font-size: var(--font-size-xs);
 	font-family: var(--font-body);
 }
 
@@ -1673,14 +1681,14 @@ ol {
 }
 
 .stats {
-	gap: 8px;
+	gap: var(--space-2);
 }
 
 .stat {
 	flex: 1;
 	display: flex;
 	flex-direction: column;
-	padding: 10px 12px;
+	padding: var(--space-2) var(--space-3);
 }
 
 .tabbar {
@@ -1698,15 +1706,15 @@ ol {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 2px;
+	gap: var(--space-1);
 	flex: 1 1 0;
 	min-width: 0;
-	font-size: 11px;
+	font-size: var(--font-size-xs);
 	color: var(--muted);
 }
 
 .tabbar a span {
-	font-size: 18px;
+	font-size: var(--font-size-lg);
 }
 
 .tabbar a.on {
@@ -1715,16 +1723,16 @@ ol {
 
 .confirm-message {
 	color: var(--muted);
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	text-align: center;
-	margin: 4px auto 0;
+	margin: var(--space-1) auto 0;
 }
 
 .account {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
-	padding: 12px 0;
+	gap: var(--space-2);
+	padding: var(--space-3) 0;
 }
 
 .form-pair {
@@ -1741,7 +1749,7 @@ ol {
 
 .workout-note {
 	color: var(--muted);
-	font-size: 13.5px;
+	font-size: var(--font-size-sm);
 	white-space: pre-wrap;
 }
 
@@ -1754,7 +1762,7 @@ ol {
 .workout-blocks {
 	display: flex;
 	flex-direction: column;
-	gap: 14px;
+	gap: var(--space-3);
 }
 
 /* On phones the note sits above the blocks and the actions below them. */
@@ -1769,7 +1777,7 @@ ol {
 .account-panel {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: var(--space-2);
 	min-width: 0;
 }
 
@@ -1834,10 +1842,6 @@ ol {
 	.screen.narrow {
 		max-width: 760px;
 	}
-
-	.page-title {
-		font-size: 32px;
-	}
 }
 
 @media (min-width: 900px) {
@@ -1870,8 +1874,8 @@ ol {
 		overflow-y: auto;
 		display: flex;
 		flex-direction: column;
-		gap: 28px;
-		padding: 24px 16px;
+		gap: var(--space-5);
+		padding: var(--space-5) var(--space-4);
 		border-right: 1px solid var(--line);
 		background: var(--surface);
 	}
@@ -1879,33 +1883,33 @@ ol {
 	.sidebar-brand {
 		display: flex;
 		align-items: center;
-		gap: 10px;
+		gap: var(--space-2);
 		color: var(--ink);
-		font-size: 24px;
-		padding: 0 8px;
+		font-size: var(--font-size-lg);
+		padding: 0 var(--space-2);
 	}
 
 	.sidebar-nav {
 		display: flex;
 		flex-direction: column;
-		gap: 4px;
+		gap: var(--space-1);
 		flex: 1;
 	}
 
 	.sidebar-nav a {
 		display: flex;
 		align-items: center;
-		gap: 12px;
-		padding: 10px 12px;
+		gap: var(--space-3);
+		padding: var(--space-2) var(--space-3);
 		border-radius: var(--radius-small);
 		color: var(--muted);
-		font-weight: 650;
+		font-weight: var(--weight-semibold);
 	}
 
 	.sidebar-nav a span {
 		width: 20px;
 		text-align: center;
-		font-size: 17px;
+		font-size: var(--font-size-md);
 	}
 
 	.sidebar-nav a.on {
@@ -1915,12 +1919,12 @@ ol {
 
 	.sidebar .account-panel {
 		border-top: 1px solid var(--line);
-		padding-top: 16px;
+		padding-top: var(--space-4);
 	}
 
 	.app-main > .screen {
-		padding: 32px 40px 48px;
-		gap: 20px;
+		padding: var(--space-6) var(--space-6) var(--space-7);
+		gap: var(--space-4);
 	}
 
 	.app-main > .screen.narrow {
@@ -1928,45 +1932,41 @@ ol {
 	}
 
 	.screen.with-fab {
-		padding-bottom: 48px;
-	}
-
-	.page-title {
-		font-size: 36px;
+		padding-bottom: var(--space-7);
 	}
 
 	/* Home: start card and week on the side, recent sessions next to them. */
 	.home-grid {
 		display: grid;
 		grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
-		gap: 24px;
+		gap: var(--space-5);
 		align-items: start;
 	}
 
 	.home-side {
 		display: flex;
 		flex-direction: column;
-		gap: 20px;
+		gap: var(--space-4);
 	}
 
 	/* Workout: blocks on the left, note and actions on the right. */
 	.workout-layout {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) 300px;
-		gap: 24px;
+		gap: var(--space-5);
 		align-items: start;
 	}
 
 	.workout-blocks {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--space-3);
 	}
 
 	.workout-aside {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: var(--space-3);
 		position: sticky;
 		top: 24px;
 	}
@@ -1975,33 +1975,33 @@ ol {
 		background: var(--surface);
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
-		padding: 14px;
+		padding: var(--space-3);
 	}
 
 	.workout-title {
 		align-items: flex-start;
 		text-align: left;
-		padding-left: 8px;
+		padding-left: var(--space-2);
 	}
 
 	.workout-title .strong {
 		font-family: var(--font-display);
-		font-size: 30px;
-		font-weight: 700;
+		font-size: var(--font-size-xl);
+		font-weight: var(--weight-bold);
 	}
 
 	/* Exercise detail: progression on the side, history next to it. */
 	.two-col {
 		display: grid;
 		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-		gap: 24px;
+		gap: var(--space-5);
 		align-items: start;
 	}
 
 	.col-side {
 		display: flex;
 		flex-direction: column;
-		gap: 16px;
+		gap: var(--space-4);
 		position: sticky;
 		top: 24px;
 	}
@@ -2009,7 +2009,7 @@ ol {
 	.list.list-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-		gap: 10px;
+		gap: var(--space-2);
 		padding: 0;
 		background: none;
 		border: 0;
@@ -2019,7 +2019,7 @@ ol {
 		border: 1px solid var(--line);
 		border-radius: var(--radius-small);
 		background: var(--surface);
-		padding: 0 14px;
+		padding: 0 var(--space-3);
 	}
 
 	.list.list-grid > li:last-child {
@@ -2031,7 +2031,7 @@ ol {
 		flex-direction: row;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 16px;
+		gap: var(--space-4);
 	}
 
 	.account > .row {
@@ -2055,7 +2055,7 @@ ol {
 		border-radius: 0;
 		border-top: 0;
 		border-left: 1px solid var(--line);
-		padding: 24px;
+		padding: var(--space-5);
 		box-shadow: -24px 0 48px rgba(0, 0, 0, 0.35);
 	}
 
@@ -2082,7 +2082,7 @@ ol {
 	}
 
 	.btn-small {
-		padding: 0 14px;
+		padding: 0 var(--space-3);
 	}
 }
 
@@ -2104,9 +2104,9 @@ ol {
 .or-divider {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: var(--space-2);
 	color: var(--muted);
-	font-size: 12px;
+	font-size: var(--font-size-xs);
 }
 
 .or-divider::before,
@@ -2121,9 +2121,9 @@ ol {
 	margin: 0;
 	white-space: pre-wrap;
 	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-	font-size: 12.5px;
+	font-size: var(--font-size-sm);
 	line-height: 1.45;
-	padding: 12px;
+	padding: var(--space-3);
 	border-radius: var(--radius-small);
 	background: var(--surface-2);
 	color: var(--ink);
@@ -2137,40 +2137,40 @@ ol {
 .session-actions {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: var(--space-2);
 }
 
 .invite-card {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
-	padding: 14px;
+	gap: var(--space-2);
+	padding: var(--space-3);
 	border-radius: var(--radius);
 	background: var(--surface);
 	border: 1px solid var(--line);
 }
 
 .invite-card h2 {
-	font-size: 15px;
+	font-size: var(--font-size-md);
 }
 
 .link-box {
 	display: block;
-	padding: 10px 12px;
+	padding: var(--space-2) var(--space-3);
 	border-radius: var(--radius-small);
 	background: var(--surface-2);
-	font-size: 13px;
+	font-size: var(--font-size-sm);
 	overflow-wrap: anywhere;
 	user-select: all;
 }
 
 .invite-hello {
 	display: flex;
-	gap: 10px;
+	gap: var(--space-2);
 	align-items: center;
-	padding: 12px;
+	padding: var(--space-3);
 	border-radius: var(--radius-small);
 	background: var(--coach-soft);
-	font-size: 13.5px;
+	font-size: var(--font-size-sm);
 	line-height: 1.4;
 }
