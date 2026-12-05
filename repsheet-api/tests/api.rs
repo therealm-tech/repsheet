@@ -844,6 +844,48 @@ async fn serves_the_openapi_document_and_the_probe(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn filtered_lists_take_the_shared_page_parameters(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (_, document) = app.send(Method::GET, "/openapi.json", None, None).await;
+    let lists = [
+        ("/v1/exercises", vec!["q", "label", "mine", "sort"]),
+        (
+            "/v1/exercises/{exerciseId}/performances",
+            vec!["athleteId", "beforeWorkoutId", "mode", "equipment", "grip"],
+        ),
+        ("/v1/workouts", vec!["athleteId"]),
+        ("/v1/planned-sessions", vec!["athleteId"]),
+        ("/v1/users", vec!["q"]),
+    ];
+    for (path, filters) in &lists {
+        let parameters = document["paths"][path]["get"]["parameters"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{path} documents its parameters"));
+        let mut query: Vec<&str> = parameters
+            .iter()
+            .filter(|p| p["in"] == "query")
+            .map(|p| p["name"].as_str().unwrap())
+            .collect();
+        query.sort_unstable();
+        let mut expected: Vec<&str> = filters.iter().copied().chain(["page", "perPage"]).collect();
+        expected.sort_unstable();
+        assert_eq!(query, expected, "{path}");
+    }
+
+    let token = app.super_admin().await;
+    for (path, _) in lists {
+        let uri = path.replace("{exerciseId}", "00000000-0000-4000-8000-000000000000");
+        let (status, problem) = app.get(&format!("{uri}?perPage=101"), &token).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{uri}");
+        assert_eq!(field_paths(&problem), vec!["perPage"], "{uri}");
+    }
+    let (status, page) = app.get("/v1/users?q=admin&page=1&perPage=1", &token).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!((&page["page"], &page["perPage"]), (&json!(1), &json!(1)));
+    assert_eq!(page["items"].as_array().unwrap().len(), 1);
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
 async fn upserts_the_super_admin_on_start_up(pool: PgPool) {
     let app = TestApp::new(pool.clone());
     let token = app.super_admin().await;

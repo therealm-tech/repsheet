@@ -13,7 +13,7 @@ use crate::{
         comments::CommentResponse,
         exercise_labels::MAX_LABEL_LENGTH,
         extract::{Created, PathParams, ValidJson, ValidQuery, not_blank, trimmed},
-        pagination::{MAX_PER_PAGE, PageQuery, PageResponse},
+        pagination::{PageQuery, PageResponse},
         search::search_text,
         workouts::{BlockKindDto, SetResponse},
     },
@@ -386,12 +386,6 @@ pub struct ListExercisesQuery {
     pub mine: bool,
     #[serde(default)]
     pub sort: ExerciseSortDto,
-    /// 1-based page number (default 1)
-    #[validate(range(min = 1))]
-    pub page: Option<u32>,
-    /// Items per page (default 50, at most 100)
-    #[validate(range(min = 1, max = MAX_PER_PAGE))]
-    pub per_page: Option<u32>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -607,12 +601,6 @@ pub struct ListPerformancesQuery {
     /// Only the blocks that held this grip, or with `none` only those that
     /// recorded no grip. Every block, whatever its grip, when omitted.
     pub grip: Option<GripFilterDto>,
-    /// 1-based page number (default 1)
-    #[validate(range(min = 1))]
-    pub page: Option<u32>,
-    /// Items per page (default 50, at most 100)
-    #[validate(range(min = 1, max = MAX_PER_PAGE))]
-    pub per_page: Option<u32>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -639,11 +627,8 @@ async fn list(
     State(state): State<AppState>,
     user: AuthUser,
     ValidQuery(query): ValidQuery<ListExercisesQuery>,
+    ValidQuery(paging): ValidQuery<PageQuery>,
 ) -> AppResult<Json<PageResponse<ExerciseResponse>>> {
-    let paging = PageQuery {
-        page: query.page,
-        per_page: query.per_page,
-    };
     let search = search_text(query.q.as_deref());
     let filter = ExerciseFilter {
         user_id: user.id,
@@ -822,6 +807,7 @@ async fn list_performances(
     user: AuthUser,
     PathParams(path): PathParams<ExercisePath>,
     ValidQuery(query): ValidQuery<ListPerformancesQuery>,
+    ValidQuery(paging): ValidQuery<PageQuery>,
 ) -> AppResult<Json<PageResponse<PerformanceResponse>>> {
     let mut conn = state.pool.acquire().await?;
     let (performer_id, coach_id) = match query.athlete_id {
@@ -840,10 +826,6 @@ async fn list_performances(
     db::exercises::find(&mut *conn, path.exercise_id, performer_id, user.locale)
         .await?
         .ok_or(AppError::NotFound)?;
-    let paging = PageQuery {
-        page: query.page,
-        per_page: query.per_page,
-    };
     let filter = PerformanceFilter {
         exercise_id: path.exercise_id,
         user_id: performer_id,
