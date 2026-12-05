@@ -245,10 +245,11 @@ moves from one week to the next. A planned session is one day for one athlete, a
 decides the loads: each exercise holds its sets round by round, in the shape of logged sets and
 checked by the same rules, and the block logged from it opens on exactly those cells. Planned sets
 live in a table of their own rather than in `workout_sets` with a flag, so that no query on what was
-performed can count one by mistake. A planned session written with targets only, before sets
-existed, still opens from its targets. A workout block keeps a link to the template block it was logged from, which is how the
-client knows which planned blocks remain; updating a template keeps a block's identity when the
-request carries its `id`, so that link survives edits. A logged block keeps its exercises' identity
+performed can count one by mistake. A planned block with no planned sets opens from its targets, as a
+block of the library does: that is what `PUT /v1/templates/{id}` leaves of a planned session, a
+template request carrying targets only. A workout block keeps a link to the template block it was
+logged from, which is how the client knows which planned blocks remain; updating a template keeps a
+block's identity when the request carries its `id`, so that link survives edits. A logged block keeps its exercises' identity
 the same way, which is what keeps their comments when the athlete corrects a set, or replaces the
 exercise with the variant actually performed: the thread is about that slot of the block, whatever
 the exercise is called. The client keeps whatever values of the replaced exercise the new one can
@@ -289,8 +290,8 @@ manager, lets everything that hangs off an athlete work unchanged: planned sessi
 through the same endpoints as for themselves: a workout is created for it with `athleteId`, and each
 write on an existing one is allowed to its owner or to the coach managing it (`acts_for()` in
 SQL), with the exercises the profile may use, the built-in catalog, since it owns none. A generic
-"act as" header was ruled out: it would open every route, tokens and coaching included, to the
-coach by default, where an explicit parameter opens only what a coach must do for the athlete.
+"act as" header would open every route, tokens and coaching included, to the coach by default, where
+an explicit parameter opens only what a coach must do for the athlete.
 Nobody else sees a profile, so its sessions skip the draft state, and the coach reads all its
 workouts, not only those shared. There is nobody to read comments either: the client shows none on
 a profile's workouts. Sending a session to such an athlete is a text message the client composes,
