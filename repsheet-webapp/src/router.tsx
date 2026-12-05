@@ -7,6 +7,7 @@ import {
 	Outlet,
 	type RouterHistory,
 	redirect,
+	useLocation,
 } from "@tanstack/react-router";
 import { z } from "zod";
 import { api, keys } from "@/lib/api/endpoints";
@@ -44,9 +45,10 @@ const loginRoute = createRoute({
 
 const inviteRoute = createRoute({
 	getParentRoute: () => rootRoute,
-	path: "/invite/$token",
+	path: "/invite",
 	component: function InviteRouteView() {
-		const { token } = inviteRoute.useParams();
+		// The token rides in the fragment, which the browser never sends to a server.
+		const token = useLocation({ select: (location) => location.hash });
 		return <InvitePage key={token} token={token} />;
 	},
 });

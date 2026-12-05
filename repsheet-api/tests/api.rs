@@ -878,6 +878,16 @@ async fn serves_the_openapi_document_and_the_probe(pool: PgPool) {
             ["application/json"]["schema"]
             .is_object()
     );
+    assert!(
+        document["paths"]["/v1/invitations"]["post"]["responses"]["201"]["content"]
+            ["application/json"]["schema"]
+            .is_object()
+    );
+    let paths = document["paths"].as_object().unwrap();
+    assert!(
+        paths.keys().all(|path| !path.contains("{token}")),
+        "a token never goes in a URL"
+    );
     assert!(document["components"]["securitySchemes"]["BearerAuth"].is_object());
     assert!(document["paths"].get("/healthz").is_none());
     for schema in ["CreateExerciseRequest", "UpdateExerciseRequest"] {
@@ -4780,14 +4790,21 @@ async fn profiles_go_with_the_coach_who_manages_them(pool: PgPool) {
 /// Invites the profile `athlete_id` of `coach`; returns the token.
 async fn invite(app: &TestApp, coach: &str, athlete_id: &str) -> String {
     let (status, invitation) = app
-        .post(
-            &format!("/v1/users/me/athletes/{athlete_id}/invitations"),
-            coach,
-            json!({}),
-        )
+        .post("/v1/invitations", coach, json!({ "athleteId": athlete_id }))
         .await;
     assert_eq!(status, StatusCode::CREATED, "{invitation}");
     invitation["token"].as_str().unwrap().to_owned()
+}
+
+/// Looks the invitation `token` up, as an athlete does before signing in.
+async fn look_up_invitation(app: &TestApp, token: &str) -> (StatusCode, Value) {
+    app.send(
+        Method::POST,
+        "/v1/invitation-lookups",
+        None,
+        Some(json!({ "token": token })),
+    )
+    .await
 }
 
 /// A profile with a workout the coach logged freely and a session they
@@ -4828,9 +4845,7 @@ async fn an_invited_athlete_signs_up_into_their_profile(pool: PgPool) {
     let (coach, athlete_id, workout_id) = profile_with_history(&app).await;
     let token = invite(&app, &coach, &athlete_id).await;
 
-    let (status, invitation) = app
-        .send(Method::GET, &format!("/v1/invitations/{token}"), None, None)
-        .await;
+    let (status, invitation) = look_up_invitation(&app, &token).await;
     assert_eq!(status, StatusCode::OK, "{invitation}");
     assert_eq!(invitation["athleteName"], "Marc");
     assert_eq!(invitation["coachName"], "Alex");
@@ -4903,9 +4918,7 @@ async fn an_invited_athlete_signs_up_into_their_profile(pool: PgPool) {
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "used once only");
     assert_eq!(field_paths(&problem), vec!["invitation"]);
     assert_eq!(
-        app.send(Method::GET, &format!("/v1/invitations/{token}"), None, None)
-            .await
-            .0,
+        look_up_invitation(&app, &token).await.0,
         StatusCode::NOT_FOUND
     );
 }
@@ -4925,12 +4938,13 @@ async fn an_invited_athlete_with_an_account_merges_their_profile(pool: PgPool) {
         .await;
     assert_eq!(status, StatusCode::CREATED);
 
-    let acceptances = format!("/v1/invitations/{token}/acceptances");
-    let (status, problem) = app.post(&acceptances, &coach, json!({})).await;
+    let acceptance = json!({ "token": token });
+    let acceptances = "/v1/invitation-acceptances";
+    let (status, problem) = app.post(acceptances, &coach, acceptance.clone()).await;
     assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{problem}");
     assert_eq!(problem["type"], "urn:repsheet:problem:own-coach");
 
-    let (status, linked) = app.post(&acceptances, &marc, json!({})).await;
+    let (status, linked) = app.post(acceptances, &marc, acceptance.clone()).await;
     assert_eq!(status, StatusCode::CREATED, "{linked}");
     assert_eq!(linked["email"], "lou@example.com");
     let (_, workouts) = app.get("/v1/workouts", &marc).await;
@@ -4955,7 +4969,7 @@ async fn an_invited_athlete_with_an_account_merges_their_profile(pool: PgPool) {
         .await;
     assert_eq!(shared["total"], 1, "only what the coach logged is shared");
 
-    let (status, _) = app.post(&acceptances, &marc, json!({})).await;
+    let (status, _) = app.post(acceptances, &marc, acceptance).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
 
@@ -4967,9 +4981,7 @@ async fn invitations_are_the_managers_and_expire(pool: PgPool) {
     let second = invite(&app, &coach, &athlete_id).await;
     assert_ne!(first, second);
     assert_eq!(
-        app.send(Method::GET, &format!("/v1/invitations/{first}"), None, None)
-            .await
-            .0,
+        look_up_invitation(&app, &first).await.0,
         StatusCode::NOT_FOUND,
         "a new link replaces the previous one"
     );
@@ -4977,18 +4989,18 @@ async fn invitations_are_the_managers_and_expire(pool: PgPool) {
     let (_, coach_of_account, account_id) = coached_athlete(&app).await;
     let (status, problem) = app
         .post(
-            &format!("/v1/users/me/athletes/{account_id}/invitations"),
+            "/v1/invitations",
             &coach_of_account,
-            json!({}),
+            json!({ "athleteId": account_id }),
         )
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     assert_eq!(problem["type"], "urn:repsheet:problem:not-manager");
     let (status, problem) = app
         .post(
-            &format!("/v1/users/me/athletes/{athlete_id}/invitations"),
+            "/v1/invitations",
             &coach_of_account,
-            json!({}),
+            json!({ "athleteId": athlete_id }),
         )
         .await;
     assert_eq!(status, StatusCode::FORBIDDEN);
@@ -4999,14 +5011,7 @@ async fn invitations_are_the_managers_and_expire(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(
-        app.send(
-            Method::GET,
-            &format!("/v1/invitations/{second}"),
-            None,
-            None
-        )
-        .await
-        .0,
+        look_up_invitation(&app, &second).await.0,
         StatusCode::NOT_FOUND
     );
     let (status, _) = app
@@ -5035,12 +5040,7 @@ async fn an_invited_sign_up_with_a_taken_email_keeps_the_invitation(pool: PgPool
         .await;
     assert_eq!(status, StatusCode::CONFLICT);
     assert_eq!(problem["type"], "urn:repsheet:problem:email-taken");
-    assert_eq!(
-        app.send(Method::GET, &format!("/v1/invitations/{token}"), None, None)
-            .await
-            .0,
-        StatusCode::OK
-    );
+    assert_eq!(look_up_invitation(&app, &token).await.0, StatusCode::OK);
 }
 
 /// Signs up `email` and adds `coach_email` as their coach; returns the token
@@ -5076,9 +5076,9 @@ async fn coaches_merge_a_profile_into_the_athletes_account(pool: PgPool) {
 
     let (status, athlete) = app
         .post(
-            &format!("/v1/users/me/athletes/{profile_id}/merges"),
+            "/v1/profile-merges",
             &coach,
-            json!({ "accountId": marc_id }),
+            json!({ "profileId": profile_id, "accountId": marc_id }),
         )
         .await;
     assert_eq!(status, StatusCode::CREATED, "{athlete}");
@@ -5100,9 +5100,7 @@ async fn coaches_merge_a_profile_into_the_athletes_account(pool: PgPool) {
         StatusCode::NOT_FOUND
     );
     assert_eq!(
-        app.send(Method::GET, &format!("/v1/invitations/{token}"), None, None)
-            .await
-            .0,
+        look_up_invitation(&app, &token).await.0,
         StatusCode::NOT_FOUND,
         "the profile's invitation goes with it"
     );
@@ -5153,7 +5151,6 @@ async fn only_the_manager_merges_a_profile_into_an_athlete_they_coach(pool: PgPo
         .await;
     assert_eq!(status, StatusCode::CREATED);
 
-    let merges = format!("/v1/users/me/athletes/{profile_id}/merges");
     for (caller, account_id, why) in [
         (&other_coach, marc_id.as_str(), "a profile of another coach"),
         (
@@ -5165,15 +5162,19 @@ async fn only_the_manager_merges_a_profile_into_an_athlete_they_coach(pool: PgPo
         (&coach, coach_id.as_str(), "the caller themselves"),
     ] {
         let (status, problem) = app
-            .post(&merges, caller, json!({ "accountId": account_id }))
+            .post(
+                "/v1/profile-merges",
+                caller,
+                json!({ "profileId": profile_id, "accountId": account_id }),
+            )
             .await;
         assert_eq!(status, StatusCode::NOT_FOUND, "{why}: {problem}");
     }
     let (status, _) = app
         .post(
-            &format!("/v1/users/me/athletes/{marc_id}/merges"),
+            "/v1/profile-merges",
             &coach,
-            json!({ "accountId": marc_id }),
+            json!({ "profileId": marc_id, "accountId": marc_id }),
         )
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND, "an account is not a profile");

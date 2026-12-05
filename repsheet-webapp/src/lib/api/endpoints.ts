@@ -69,24 +69,18 @@ export const api = {
 		invitation?: string;
 	}) => request("POST", "/users", UserSchema, { body, auth: false }),
 	invitation: (token: string) =>
-		request(
-			"GET",
-			`/invitations/${encodeURIComponent(token)}`,
-			InvitationSchema,
-			{ auth: false },
-		),
+		request("POST", "/invitation-lookups", InvitationSchema, {
+			body: { token },
+			auth: false,
+		}),
 	acceptInvitation: (token: string) =>
-		request(
-			"POST",
-			`/invitations/${encodeURIComponent(token)}/acceptances`,
-			LinkedAccountSchema,
-		),
+		request("POST", "/invitation-acceptances", LinkedAccountSchema, {
+			body: { token },
+		}),
 	createInvitation: (athleteId: string) =>
-		request(
-			"POST",
-			`/users/me/athletes/${athleteId}/invitations`,
-			CreatedInvitationSchema,
-		),
+		request("POST", "/invitations", CreatedInvitationSchema, {
+			body: { athleteId },
+		}),
 	login: (body: { email: string; password: string }) =>
 		request("POST", "/tokens", TokenSchema, { body, auth: false }),
 	logout: () => requestVoid("DELETE", "/tokens/current"),
@@ -207,10 +201,10 @@ export const api = {
 		request("PUT", `/users/me/athletes/${id}`, AthleteSchema, { body }),
 	deleteAthlete: (id: string) =>
 		requestVoid("DELETE", `/users/me/athletes/${id}`),
-	/** Merges the profile `id` into the account `accountId`; returns that account. */
-	mergeAthlete: (id: string, accountId: string) =>
-		request("POST", `/users/me/athletes/${id}/merges`, AthleteSchema, {
-			body: { accountId },
+	/** Merges the profile `profileId` into the account `accountId`; returns that account. */
+	mergeAthlete: (profileId: string, accountId: string) =>
+		request("POST", "/profile-merges", AthleteSchema, {
+			body: { profileId, accountId },
 		}),
 
 	plannedSessions: (params: { athleteId?: string } & PageParams = {}) =>

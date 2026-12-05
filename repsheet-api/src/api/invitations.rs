@@ -1,17 +1,16 @@
-use aide::axum::{
-    ApiRouter,
-    routing::{get_with, post_with},
-};
-use axum::{Json, extract::State};
+use aide::axum::{ApiRouter, routing::post_with};
+use axum::{Json, extract::State, http::StatusCode};
 use chrono::{DateTime, Utc};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+use validator::Validate;
 
 use crate::{
     api::{
         AppState, authenticated,
-        coaching::{AthletePath, CoachResponse, require_manager},
-        extract::{Created, PathParams},
+        coaching::{CoachResponse, require_manager},
+        extract::{Created, ValidJson},
     },
     auth::{self, AuthUser},
     db,
@@ -24,7 +23,7 @@ const INVITATION_TTL: chrono::TimeDelta = chrono::TimeDelta::days(7);
 pub fn routes() -> ApiRouter<AppState> {
     ApiRouter::new()
         .api_route(
-            "/v1/users/me/athletes/{athleteId}/invitations",
+            "/v1/invitations",
             post_with(create, |op| {
                 authenticated(op)
                     .tag("Coaching")
@@ -33,23 +32,29 @@ pub fn routes() -> ApiRouter<AppState> {
                     .description(
                         "Returns a one-time token, valid for 7 days, that turns the profile \
                          into an account at sign-up (`invitation` on `POST /v1/users`) or \
-                         merges it into an existing one (`POST \
-                         /v1/invitations/{token}/acceptances`). A new invitation replaces the \
-                         previous one. 403 (`not-manager`) for an athlete with an account.",
+                         merges it into an existing one (`POST /v1/invitation-acceptances`). \
+                         A new invitation replaces the previous one. No `Location`: an \
+                         invitation is only ever named by its token, which never goes in a \
+                         URL. 403 (`not-manager`) for an athlete with an account.",
+                    )
+                    .response::<201, Json<CreatedInvitationResponse>>()
+            }),
+        )
+        .api_route(
+            "/v1/invitation-lookups",
+            post_with(look_up, |op| {
+                op.tag("Coaching")
+                    .id("lookUpInvitation")
+                    .summary("Read an invitation, before signing up or logging in with it")
+                    .description(
+                        "A `POST` rather than a `GET` so the token travels in the body, out \
+                         of URLs and the logs that record them. Changes nothing. 404 once \
+                         the invitation is used, replaced or expired.",
                     )
             }),
         )
         .api_route(
-            "/v1/invitations/{token}",
-            get_with(get, |op| {
-                op.tag("Coaching")
-                    .id("getInvitation")
-                    .summary("Read an invitation, before signing up or logging in with it")
-                    .description("404 once it is used, replaced or expired.")
-            }),
-        )
-        .api_route(
-            "/v1/invitations/{token}/acceptances",
+            "/v1/invitation-acceptances",
             post_with(accept, |op| {
                 authenticated(op)
                     .tag("Coaching")
@@ -58,15 +63,31 @@ pub fn routes() -> ApiRouter<AppState> {
                     .description(
                         "The profile's workouts and planned sessions become the caller's, \
                          its coach becomes theirs, and the profile is deleted. Returns that \
-                         coach. The workouts the coach logged stay shared with them.",
+                         coach. The workouts the coach logged stay shared with them. 404 \
+                         once the invitation is used, replaced or expired.",
                     )
             }),
         )
 }
 
-#[derive(Deserialize, JsonSchema)]
+#[derive(Deserialize, JsonSchema, Validate)]
 #[serde(rename_all = "camelCase")]
-pub struct InvitationPath {
+pub struct CreateInvitationRequest {
+    /// A profile the caller manages.
+    pub athlete_id: Uuid,
+}
+
+#[derive(Deserialize, JsonSchema, Validate)]
+#[serde(rename_all = "camelCase")]
+pub struct InvitationLookupRequest {
+    /// The token `createInvitation` returned.
+    pub token: String,
+}
+
+#[derive(Deserialize, JsonSchema, Validate)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateInvitationAcceptanceRequest {
+    /// The token `createInvitation` returned.
     pub token: String,
 }
 
@@ -92,25 +113,25 @@ pub struct InvitationResponse {
 async fn create(
     State(state): State<AppState>,
     user: AuthUser,
-    PathParams(path): PathParams<AthletePath>,
-) -> AppResult<Created<CreatedInvitationResponse>> {
+    ValidJson(request): ValidJson<CreateInvitationRequest>,
+) -> AppResult<(StatusCode, Json<CreatedInvitationResponse>)> {
     let mut conn = state.pool.acquire().await?;
-    require_manager(&mut conn, &user, path.athlete_id).await?;
+    require_manager(&mut conn, &user, request.athlete_id).await?;
     let (token, digest) = auth::generate_token();
     let expires_at = Utc::now() + INVITATION_TTL;
-    db::invitations::upsert(&mut *conn, path.athlete_id, &digest, expires_at).await?;
-    tracing::info!(coach_id = %user.id, athlete_id = %path.athlete_id, "athlete invited");
-    Ok(Created {
-        location: format!("/v1/invitations/{token}"),
-        body: CreatedInvitationResponse { token, expires_at },
-    })
+    db::invitations::upsert(&mut *conn, request.athlete_id, &digest, expires_at).await?;
+    tracing::info!(coach_id = %user.id, athlete_id = %request.athlete_id, "athlete invited");
+    Ok((
+        StatusCode::CREATED,
+        Json(CreatedInvitationResponse { token, expires_at }),
+    ))
 }
 
-async fn get(
+async fn look_up(
     State(state): State<AppState>,
-    PathParams(path): PathParams<InvitationPath>,
+    ValidJson(request): ValidJson<InvitationLookupRequest>,
 ) -> AppResult<Json<InvitationResponse>> {
-    let row = db::invitations::find(&state.pool, &auth::token_digest(&path.token))
+    let row = db::invitations::find(&state.pool, &auth::token_digest(&request.token))
         .await?
         .ok_or(AppError::NotFound)?;
     Ok(Json(InvitationResponse {
@@ -124,10 +145,10 @@ async fn get(
 async fn accept(
     State(state): State<AppState>,
     user: AuthUser,
-    PathParams(path): PathParams<InvitationPath>,
+    ValidJson(request): ValidJson<CreateInvitationAcceptanceRequest>,
 ) -> AppResult<Created<CoachResponse>> {
     let mut tx = state.pool.begin().await?;
-    let taken = db::invitations::take(&mut *tx, &auth::token_digest(&path.token))
+    let taken = db::invitations::take(&mut *tx, &auth::token_digest(&request.token))
         .await?
         .ok_or(AppError::NotFound)?;
     if taken.coach_id == user.id {
