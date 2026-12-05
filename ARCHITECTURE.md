@@ -305,6 +305,14 @@ coach like any other, so the workouts they logged for the profile are shared wit
 they keep reading what they wrote, and the athlete may unshare it. The token is used up in the same
 transaction as the claim, so a failed sign-up (an email already taken) leaves it valid.
 
+**An invitation token never goes in a URL.** The token is a credential, and a URL lands in access
+logs, traces and browser history. The API takes it in request bodies only: reading an invitation is
+a `POST /v1/invitation-lookups` rather than a `GET` on a path holding the token, and accepting one a
+`POST /v1/invitation-acceptances`. The link the coach shares is `/invite#<token>`: a browser never
+sends a URL's fragment to a server, in the request or in a `Referer`, so the token reaches nginx
+only inside the API call's body. Since an invitation is only ever named by
+its token, creating one answers `201` with no `Location`.
+
 **A coach merges a profile into an account without the athlete's step.** When the athlete already
 has an account and added the coach, the coach sees them twice: the profile and the account. The coach
 merges the profile into that account themselves, the same merge as logging in with an invitation,

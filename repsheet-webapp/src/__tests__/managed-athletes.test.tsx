@@ -405,7 +405,7 @@ describe("merging a profile into the athlete's account", () => {
 				body: page([marc, account]),
 			}),
 			"GET /v1/users/me/athletes/a1": () => ({ status: 200, body: account }),
-			"POST /v1/users/me/athletes/m1/merges": () => ({
+			"POST /v1/profile-merges": () => ({
 				status: 201,
 				body: account,
 			}),
@@ -435,6 +435,7 @@ describe("merging a profile into the athlete's account", () => {
 			expect(router.state.location.pathname).toBe("/athletes/a1"),
 		);
 		expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+			profileId: "m1",
 			accountId: "a1",
 		});
 		expect(

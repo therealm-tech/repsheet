@@ -170,7 +170,7 @@ function InviteCard({ athlete }: { athlete: Athlete }) {
 	const create = useMutation({
 		mutationFn: () => api.createInvitation(athlete.id),
 		onSuccess: ({ token }) =>
-			setLink(`${window.location.origin}/invite/${token}`),
+			setLink(`${window.location.origin}/invite#${token}`),
 	});
 	return (
 		<section className="invite-card" aria-labelledby="invite-title">

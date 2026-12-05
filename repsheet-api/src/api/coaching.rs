@@ -25,7 +25,7 @@ use crate::{
 };
 
 pub fn routes() -> ApiRouter<AppState> {
-    coach_routes().merge(athlete_routes())
+    coach_routes().merge(athlete_routes()).merge(merge_routes())
 }
 
 fn coach_routes() -> ApiRouter<AppState> {
@@ -124,25 +124,26 @@ fn athlete_routes() -> ApiRouter<AppState> {
                     )
             }),
         )
-        .api_route(
-            "/v1/users/me/athletes/{athleteId}/merges",
-            post_with(merge_athlete, |op| {
-                authenticated(op)
-                    .tag("Coaching")
-                    .id("mergeAthlete")
-                    .summary(
-                        "Merge a profile the caller manages into one of their athletes' accounts",
-                    )
-                    .description(
-                        "For an athlete who has both a profile and an account that added the \
-                         caller as a coach. The profile's workouts and planned sessions become \
-                         the account's, and the profile is deleted, with its invitation. The \
-                         workouts the caller logged stay shared with them. Returns the \
-                         account. 404 unless the caller manages the profile and coaches the \
-                         account.",
-                    )
-            }),
-        )
+}
+
+fn merge_routes() -> ApiRouter<AppState> {
+    ApiRouter::new().api_route(
+        "/v1/profile-merges",
+        post_with(merge_profile, |op| {
+            authenticated(op)
+                .tag("Coaching")
+                .id("mergeProfile")
+                .summary("Merge a profile the caller manages into one of their athletes' accounts")
+                .description(
+                    "For an athlete who has both a profile and an account that added the \
+                     caller as a coach. The profile's workouts and planned sessions become \
+                     the account's, and the profile is deleted, with its invitation. The \
+                     workouts the caller logged stay shared with them. Returns the \
+                     account. 404 unless the caller manages the profile and coaches the \
+                     account.",
+                )
+        }),
+    )
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -218,7 +219,9 @@ pub struct CreateCoachRequest {
 
 #[derive(Deserialize, JsonSchema, Validate)]
 #[serde(rename_all = "camelCase")]
-pub struct CreateMergeRequest {
+pub struct CreateProfileMergeRequest {
+    /// The profile to merge: one the caller manages.
+    pub profile_id: Uuid,
     /// The account the profile merges into: an athlete of the caller's who
     /// has an account.
     pub account_id: Uuid,
@@ -429,30 +432,31 @@ async fn delete_athlete(
     Ok(NoContent)
 }
 
-async fn merge_athlete(
+async fn merge_profile(
     State(state): State<AppState>,
     user: AuthUser,
-    PathParams(path): PathParams<AthletePath>,
-    ValidJson(request): ValidJson<CreateMergeRequest>,
+    ValidJson(request): ValidJson<CreateProfileMergeRequest>,
 ) -> AppResult<Created<AthleteResponse>> {
     let mut tx = state.pool.begin().await?;
-    if !db::profiles::lock_mergeable(&mut tx, path.athlete_id, user.id, request.account_id).await? {
+    if !db::profiles::lock_mergeable(&mut tx, request.profile_id, user.id, request.account_id)
+        .await?
+    {
         tracing::debug!(
             coach_id = %user.id,
-            athlete_id = %path.athlete_id,
+            profile_id = %request.profile_id,
             account_id = %request.account_id,
             "rejected a profile merge"
         );
         return Err(AppError::NotFound);
     }
-    db::profiles::merge(&mut tx, path.athlete_id, user.id, request.account_id).await?;
+    db::profiles::merge(&mut tx, request.profile_id, user.id, request.account_id).await?;
     let row = db::coaching::find_athlete(&mut *tx, user.id, request.account_id)
         .await?
         .ok_or_else(|| anyhow::anyhow!("the account a profile merged into is not linked"))?;
     tx.commit().await?;
     tracing::info!(
         coach_id = %user.id,
-        athlete_id = %path.athlete_id,
+        profile_id = %request.profile_id,
         account_id = %request.account_id,
         "profile merged into an account"
     );
