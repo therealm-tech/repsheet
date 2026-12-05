@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError, UnexpectedResponseError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { tokenStore } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 import { exercise, mockApi, page, user } from "./helpers";
 
 afterEach(() => {
@@ -10,6 +11,20 @@ afterEach(() => {
 });
 
 describe("api client", () => {
+	it("logs a request the network rejects, then rethrows", async () => {
+		const offline = new TypeError("Failed to fetch");
+		vi.stubGlobal("fetch", vi.fn().mockRejectedValue(offline));
+		const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
+
+		await expect(api.me()).rejects.toBe(offline);
+		expect(warn).toHaveBeenCalledWith("api.network_error", {
+			method: "GET",
+			url: "/api/v1/users/me",
+			error: "TypeError: Failed to fetch",
+		});
+		warn.mockRestore();
+	});
+
 	it("sends the bearer token and parses the response", async () => {
 		tokenStore.set({
 			token: "secret-token",

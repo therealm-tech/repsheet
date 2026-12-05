@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorText } from "@/components/ui";
+import { logger } from "@/lib/logger";
 
 /**
  * "Share…" through the phone's share sheet, falling back to the clipboard
@@ -16,7 +17,8 @@ export function ShareActions({ text }: { text: string }) {
 		try {
 			await navigator.clipboard.writeText(text);
 			setCopied(true);
-		} catch {
+		} catch (error) {
+			logger.warn("share.copy_failed", { error: String(error) });
 			setFailed(true);
 		}
 	}
@@ -29,9 +31,12 @@ export function ShareActions({ text }: { text: string }) {
 		try {
 			await navigator.share({ text });
 		} catch (error) {
-			if (!(error instanceof DOMException && error.name === "AbortError")) {
-				await copy();
+			if (error instanceof DOMException && error.name === "AbortError") {
+				logger.debug("share.cancelled");
+				return;
 			}
+			logger.warn("share.sheet_failed", { error: String(error) });
+			await copy();
 		}
 	}
 
