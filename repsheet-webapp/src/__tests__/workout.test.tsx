@@ -5,7 +5,14 @@ import type { Workout } from "@/lib/api/schemas";
 import { toDay } from "@/lib/dates";
 import { HomePage } from "@/pages/HomePage";
 import { WorkoutPage } from "@/pages/WorkoutPage";
-import { mockApi, page, performance, renderRoute, user } from "./helpers";
+import {
+	bodyFields,
+	mockApi,
+	page,
+	performance,
+	renderRoute,
+	user,
+} from "./helpers";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -269,7 +276,7 @@ describe("WorkoutPage", () => {
 			}),
 			"PUT /v1/workouts/w1": (call) => ({
 				status: 200,
-				body: { ...workout, ...(call.body as object) },
+				body: { ...workout, ...bodyFields(call.body) },
 			}),
 		});
 	}

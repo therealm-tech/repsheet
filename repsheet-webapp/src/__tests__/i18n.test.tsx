@@ -12,7 +12,15 @@ import { formatDay, formatMinutes } from "@/lib/dates";
 import { formatNumber } from "@/lib/units";
 import { HomePage } from "@/pages/HomePage";
 import { LoginPage } from "@/pages/LoginPage";
-import { mockApi, page, renderRoute, renderWithClient, user } from "./helpers";
+import {
+	bodyFields,
+	isRecord,
+	mockApi,
+	page,
+	renderRoute,
+	renderWithClient,
+	user,
+} from "./helpers";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,7 +28,9 @@ function keysOf(value: object, prefix = ""): string[] {
 	return Object.entries(value).flatMap(([key, child]) =>
 		typeof child === "string"
 			? [`${prefix}${key}`]
-			: keysOf(child as object, `${prefix}${key}.`),
+			: isRecord(child)
+				? keysOf(child, `${prefix}${key}.`)
+				: [],
 	);
 }
 
@@ -35,7 +45,7 @@ describe("catalogs", () => {
 				const value = key
 					.split(".")
 					.reduce<unknown>(
-						(node, part) => (node as Record<string, unknown>)[part],
+						(node, part) => (isRecord(node) ? node[part] : undefined),
 						catalog,
 					);
 				return typeof value !== "string" || value.trim() === "";
@@ -215,7 +225,7 @@ describe("switching language", () => {
 			"GET /v1/users/me": () => ({ status: 200, body: user }),
 			"PUT /v1/users/me/preferences": (call) => ({
 				status: 200,
-				body: { ...user, ...(call.body as object) },
+				body: { ...user, ...bodyFields(call.body) },
 			}),
 		});
 		await renderRoute(AccountPanel, "/account");

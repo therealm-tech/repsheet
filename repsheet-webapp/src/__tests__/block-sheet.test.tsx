@@ -5,6 +5,7 @@ import { BlockSheet } from "@/components/BlockSheet";
 import { keys } from "@/lib/api/endpoints";
 import type { Block, ExerciseSummary, TemplateBlock } from "@/lib/api/schemas";
 import {
+	bodyFields,
 	exercise,
 	mockApi,
 	newClient,
@@ -80,7 +81,7 @@ const savedBlock = (body: unknown): Block => ({
 	templateBlockId: null,
 	restSeconds: null,
 	exercises: [],
-	...(body as object),
+	...bodyFields(body),
 });
 
 afterEach(() => vi.unstubAllGlobals());

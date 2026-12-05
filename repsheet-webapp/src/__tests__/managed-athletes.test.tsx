@@ -2,7 +2,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, RouterProvider } from "@tanstack/react-router";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { sessionMessage } from "@/components/SendSessionSheet";
 import type {
 	Athlete,
@@ -13,6 +13,7 @@ import type {
 import { tokenStore } from "@/lib/auth";
 import { createAppRouter } from "@/router";
 import {
+	bodyFields,
 	type Call,
 	exercise,
 	mockApi,
@@ -255,7 +256,7 @@ describe("athletes without an account", () => {
 		const { calls } = renderApp("/athletes/m1", {
 			"GET /v1/users/me/athletes/m1": () => ({ status: 200, body: current }),
 			"PUT /v1/users/me/athletes/m1": (call) => {
-				current = { ...marc, ...(call.body as object) };
+				current = { ...marc, ...bodyFields(call.body) };
 				return { status: 200, body: current };
 			},
 		});
@@ -308,7 +309,8 @@ describe("athletes without an account", () => {
 			name: "▶ Démarrer la séance avec Marc",
 		});
 		expect(screen.queryByText("Brouillon")).not.toBeInTheDocument();
-		await ui.click(start as HTMLElement);
+		assert(start);
+		await ui.click(start);
 
 		await waitFor(() =>
 			expect(router.state.location.pathname).toBe("/athletes/m1/workouts/w1"),
@@ -352,7 +354,8 @@ describe("athletes without an account", () => {
 		const [send] = await screen.findAllByRole("button", {
 			name: "Envoyer à Marc",
 		});
-		await ui.click(send as HTMLElement);
+		assert(send);
+		await ui.click(send);
 		const sheet = await screen.findByRole("dialog", { name: "Envoyer à Marc" });
 		expect(within(sheet).getByText(/1\. Squat — 2×8 · 132,5 lb/)).toBeVisible();
 		await ui.click(within(sheet).getByRole("button", { name: "Partager…" }));

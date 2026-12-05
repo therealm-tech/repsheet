@@ -144,10 +144,9 @@ describe("reordering the blocks of a template", () => {
 		);
 
 		await waitFor(() => {
-			const body = calls.find((c) => c.method === "PUT")?.body as {
-				blocks: { id: string }[];
-			};
-			expect(body.blocks.map((b) => b.id)).toEqual(["tb2", "tb1"]);
+			expect(calls.find((c) => c.method === "PUT")?.body).toMatchObject({
+				blocks: [{ id: "tb2" }, { id: "tb1" }],
+			});
 		});
 	});
 });
