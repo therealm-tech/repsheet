@@ -36,7 +36,6 @@ export interface ThreadTarget {
 	draft?: CommentDraft;
 }
 
-/** Refreshes everything that shows the workout's threads. */
 function useRefreshThreads(workoutId: string) {
 	const queryClient = useQueryClient();
 	return () => {
@@ -216,7 +215,6 @@ function CommentBox({
 	);
 }
 
-/** A textarea with its send button, posting to `target` when sent. */
 function Composer({
 	subject,
 	target,
