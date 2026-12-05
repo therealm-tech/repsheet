@@ -153,15 +153,12 @@ fn urlencode(value: &str) -> String {
 }
 
 fn field_paths(problem: &Value) -> Vec<String> {
-    problem["errors"]
-        .as_array()
-        .map(|errors| {
-            errors
-                .iter()
-                .map(|e| e["field"].as_str().unwrap().to_owned())
-                .collect()
-        })
-        .unwrap_or_default()
+    problem["errors"].as_array().map_or_default(|errors| {
+        errors
+            .iter()
+            .map(|e| e["field"].as_str().unwrap().to_owned())
+            .collect()
+    })
 }
 
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
