@@ -36,7 +36,7 @@ HEALTHCHECK CMD ["/usr/local/bin/repsheet-api", "healthcheck"]
 ENTRYPOINT ["/usr/local/bin/repsheet-api"]
 CMD ["serve"]
 
-FROM nginx:1.31.8-alpine3.24@sha256:713fc2ebfd92e8217db451477182ee91944b123d2b1ee9fd5a8c6e91ca6c3a11 AS webapp
+FROM nginx:1.31.10-alpine3.24@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS webapp
 # The base ships busybox, openssl, libxml2 and libxslt revisions with HIGH CVEs that fail the
 # Trivy image scan; these upgrades pull in the fixed ones. Drop each pin once the base ships that
 # revision: Alpine keeps only the latest one, so a pin breaks the build when a newer one is out.
