@@ -189,6 +189,7 @@ async fn update(
         return Err(AppError::NotAuthor);
     }
     let row = db::comments::update(&mut *conn, path.comment_id, request.text.trim()).await?;
+    tracing::debug!(comment_id = %row.id, "comment edited");
     Ok(Json(row.into()))
 }
 
@@ -199,11 +200,13 @@ async fn delete(
 ) -> AppResult<NoContent> {
     let mut conn = state.pool.acquire().await?;
     let Some(found) = find_readable(&mut conn, path.comment_id, &user).await? else {
+        tracing::debug!(comment_id = %path.comment_id, "no readable comment to delete");
         return Ok(NoContent);
     };
     if found.comment.author_id != Some(user.id) && found.owner_id != user.id {
         return Err(AppError::NotAuthor);
     }
     db::comments::delete(&mut *conn, path.comment_id).await?;
+    tracing::debug!(comment_id = %path.comment_id, by = %user.id, "comment deleted");
     Ok(NoContent)
 }

@@ -544,6 +544,7 @@ async fn update(
     let row = db::workouts::update(&mut *conn, path.workout_id, user.id, &changes)
         .await?
         .ok_or(AppError::NotFound)?;
+    tracing::debug!(workout_id = %row.id, "workout updated");
     let blocks = db::workouts::list_blocks(&mut *conn, row.id).await?;
     let blocks = db::workouts::load_blocks(&mut conn, blocks, user.locale).await?;
     Ok(Json(WorkoutResponse::new(row, blocks)))
@@ -555,6 +556,7 @@ async fn delete(
     PathParams(path): PathParams<WorkoutPath>,
 ) -> AppResult<NoContent> {
     db::workouts::delete(&state.pool, path.workout_id, user.id).await?;
+    tracing::debug!(workout_id = %path.workout_id, user_id = %user.id, "workout deleted");
     Ok(NoContent)
 }
 
@@ -621,6 +623,7 @@ async fn update_block(
     .ok_or(AppError::NotFound)?;
     let mut loaded = db::workouts::load_blocks(&mut tx, vec![block], user.locale).await?;
     tx.commit().await?;
+    tracing::debug!(workout_id = %path.workout_id, block_id = %path.block_id, "block updated");
     Ok(Json(loaded.remove(0).into()))
 }
 
@@ -635,6 +638,9 @@ async fn delete_block(
         .is_some()
     {
         db::workouts::delete_block(&mut *conn, path.block_id, path.workout_id).await?;
+        tracing::debug!(workout_id = %path.workout_id, block_id = %path.block_id, "block deleted");
+    } else {
+        tracing::debug!(workout_id = %path.workout_id, "no writable workout to delete a block from");
     }
     Ok(NoContent)
 }

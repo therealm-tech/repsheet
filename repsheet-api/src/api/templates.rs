@@ -450,6 +450,7 @@ async fn update(
     .ok_or(AppError::NotFound)?;
     let loaded = db::templates::load_blocks(&mut tx, row.id, user.locale).await?;
     tx.commit().await?;
+    tracing::debug!(template_id = %row.id, "template updated");
     Ok(Json(TemplateResponse::new(row, loaded)))
 }
 
@@ -459,5 +460,6 @@ async fn delete(
     PathParams(path): PathParams<TemplatePath>,
 ) -> AppResult<NoContent> {
     db::templates::delete(&state.pool, path.template_id, user.id).await?;
+    tracing::debug!(template_id = %path.template_id, user_id = %user.id, "template deleted");
     Ok(NoContent)
 }

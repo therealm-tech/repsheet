@@ -47,7 +47,7 @@ async fn serve(args: ServeArgs) -> anyhow::Result<()> {
         .context("failed to set up the super admin account")?;
 
     let token_ttl = chrono::Duration::days(i64::from(args.token_ttl_days));
-    let app = repsheet_api::app(AppState::new(pool, token_ttl));
+    let app = repsheet_api::app(AppState::new(pool.clone(), token_ttl));
     let listener = TcpListener::bind(args.bind_addr)
         .await
         .with_context(|| format!("failed to bind {}", args.bind_addr))?;
@@ -55,6 +55,7 @@ async fn serve(args: ServeArgs) -> anyhow::Result<()> {
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await?;
+    pool.close().await;
     tracing::info!("server stopped");
     Ok(())
 }
