@@ -40,7 +40,7 @@ Out of scope:
 
 ## What happens next
 
-Reports are handled on a best-effort basis.
+A report gets a first response within 14 days; the rest is handled on a best-effort basis.
 
 1. The maintainers acknowledge the report.
 2. They assess it.
