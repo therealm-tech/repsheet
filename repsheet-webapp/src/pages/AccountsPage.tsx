@@ -53,9 +53,7 @@ function AccountRow({ account, isSelf }: { account: User; isSelf: boolean }) {
 					{isSelf ? (
 						<span className="muted small"> {t("accounts.you")}</span>
 					) : null}
-					<span className="muted small line-block truncate">
-						{account.email}
-					</span>
+					<span className="muted small line-block wrap">{account.email}</span>
 					<span className="muted small line-block">
 						{t("accounts.joined", {
 							date: formatShortInstant(account.createdAt),
