@@ -352,6 +352,11 @@ ol {
 	z-index: 5;
 }
 
+.fab:has(.session-actions) {
+	padding-top: 12px;
+	background: linear-gradient(to top, var(--bg) 75%, transparent);
+}
+
 /* The tab bar sits in the page flow under the scrolling area: a fixed button
    row anchored at the bottom would cover it. */
 .app:has(> .tabbar) .fab {
@@ -2134,11 +2139,6 @@ ol {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
-}
-
-.fab:has(.session-actions) {
-	padding-top: 12px;
-	background: linear-gradient(to top, var(--bg) 75%, transparent);
 }
 
 .invite-card {
