@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorText } from "@/components/ui";
+import { ErrorText, Initial } from "@/components/ui";
 import { api, keys } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
 import type { Author, Comment } from "@/lib/api/schemas";
@@ -97,18 +97,10 @@ function CommentItem({
 
 	return (
 		<span className="comment">
-			<span
-				className={
-					author === null
-						? "avatar"
-						: byOwner
-							? "avatar avatar-owner"
-							: "avatar avatar-coach"
-				}
-				aria-hidden="true"
-			>
-				{name?.charAt(0).toUpperCase()}
-			</span>
+			<Initial
+				name={name}
+				variant={author === null ? "avatar" : byOwner ? "owner" : "coach"}
+			/>
 			<span className="comment-body">
 				<span className="comment-who">
 					{who.flatMap((part, i) => (i === 0 ? [part] : [" · ", part]))}
@@ -320,9 +312,7 @@ export function FirstCommentDraft({
 			<ThreadHead subject={subject} />
 			{coachNote ? (
 				<span className="comment">
-					<span className="avatar avatar-coach" aria-hidden="true">
-						{coachNote.author.name.charAt(0).toUpperCase()}
-					</span>
+					<Initial name={coachNote.author.name} variant="coach" />
 					<span className="comment-body">
 						<span className="comment-who">
 							<b>{coachNote.author.name}</b> · {t("comments.coach")}

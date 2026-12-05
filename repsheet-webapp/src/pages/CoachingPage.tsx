@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmButton, Empty, ErrorText } from "@/components/ui";
+import { ConfirmButton, Empty, ErrorText, Initial } from "@/components/ui";
 import { api, keys } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
 import type { LinkedAccount } from "@/lib/api/schemas";
@@ -12,9 +12,7 @@ function AccountLine({ account }: { account: LinkedAccount }) {
 	const { t } = useTranslation();
 	return (
 		<>
-			<span className="list-icon" aria-hidden="true">
-				{account.name.charAt(0).toUpperCase()}
-			</span>
+			<Initial name={account.name} variant="list" />
 			<span className="grow">
 				<span className="strong">{account.name}</span>
 				<span className="muted small line-block wrap">

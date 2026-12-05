@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ErrorText } from "@/components/ui";
+import { ErrorText, Initial } from "@/components/ui";
 import { api, keys } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
 
@@ -44,9 +44,7 @@ export function ShareWithCoaches({ workoutId }: { workoutId: string }) {
 					const on = shared.has(coach.id);
 					return (
 						<li key={coach.id} className="list-item">
-							<span className="list-icon" aria-hidden="true">
-								{coach.name.charAt(0).toUpperCase()}
-							</span>
+							<Initial name={coach.name} variant="list" />
 							<span className="grow">
 								<span className="strong">{coach.name}</span>
 								<span className="muted small line-block">

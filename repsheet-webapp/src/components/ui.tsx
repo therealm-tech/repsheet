@@ -250,6 +250,29 @@ export function RoleTag({ value }: { value: Role }) {
 	);
 }
 
+type InitialVariant = "list" | "avatar" | "coach" | "owner";
+
+const INITIAL_CLASS: Record<InitialVariant, string> = {
+	list: "list-icon",
+	avatar: "avatar",
+	coach: "avatar avatar-coach",
+	owner: "avatar avatar-owner",
+};
+
+export function Initial({
+	name,
+	variant,
+}: {
+	name: string | null;
+	variant: InitialVariant;
+}) {
+	return (
+		<span className={INITIAL_CLASS[variant]} aria-hidden="true">
+			{name?.charAt(0).toUpperCase()}
+		</span>
+	);
+}
+
 export function ErrorText({ children }: { children: ReactNode }) {
 	return (
 		<p className="error-text" role="alert">
