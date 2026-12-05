@@ -2107,6 +2107,85 @@ async fn describes_the_grips_of_exercises(pool: PgPool) {
     }
 }
 
+fn field_errors(problem: &Value) -> Vec<(String, String)> {
+    problem["errors"].as_array().map_or_default(|errors| {
+        errors
+            .iter()
+            .map(|e| {
+                (
+                    e["field"].as_str().unwrap().to_owned(),
+                    e["message"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect()
+    })
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn an_exercise_default_is_one_of_its_values(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.sign_up("alex@example.com").await;
+    let body = |change: Value| {
+        let mut body = json!({
+            "names": { "fr": "Rowing T" },
+            "modes": ["reps"], "defaultMode": "reps", "load": "required",
+            "equipment": ["barbell"], "defaultEquipment": "barbell",
+            "grips": ["neutral"], "defaultGrip": "neutral", "unilateral": false
+        });
+        for (key, value) in change.as_object().unwrap() {
+            body[key] = value.clone();
+        }
+        body
+    };
+    let (status, created) = app.post("/v1/exercises", &token, body(json!({}))).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let uri = format!("/v1/exercises/{}", created["id"].as_str().unwrap());
+
+    for (change, expected) in [
+        (
+            json!({ "defaultMode": "time" }),
+            vec![("defaultMode", "must be one of `modes`")],
+        ),
+        (
+            json!({ "defaultEquipment": "cable" }),
+            vec![("defaultEquipment", "must be one of `equipment`")],
+        ),
+        (
+            json!({ "defaultGrip": "mixed" }),
+            vec![("defaultGrip", "must be one of `grips`")],
+        ),
+        (
+            json!({ "defaultGrip": null }),
+            vec![("defaultGrip", "required when `grips` is not empty")],
+        ),
+        (
+            json!({ "grips": [] }),
+            vec![("defaultGrip", "must be one of `grips`")],
+        ),
+        (
+            json!({ "defaultMode": "time", "defaultGrip": "mixed" }),
+            vec![("defaultMode", "must be one of `modes`")],
+        ),
+        (
+            json!({ "modes": ["reps", "reps"], "defaultMode": "time" }),
+            vec![("modes", "a value appears twice")],
+        ),
+    ] {
+        let expected: Vec<_> = expected
+            .into_iter()
+            .map(|(field, message)| (field.to_owned(), message.to_owned()))
+            .collect();
+        let (status, problem) = app
+            .post("/v1/exercises", &token, body(change.clone()))
+            .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{change}");
+        assert_eq!(field_errors(&problem), expected, "create {change}");
+        let (status, problem) = app.put(&uri, &token, body(change.clone())).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{change}");
+        assert_eq!(field_errors(&problem), expected, "update {change}");
+    }
+}
+
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
 async fn blocks_and_templates_hold_one_of_the_grips(pool: PgPool) {
     let app = TestApp::new(pool);
