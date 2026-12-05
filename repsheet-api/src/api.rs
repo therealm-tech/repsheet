@@ -22,12 +22,14 @@ use aide::{
 };
 use axum::{
     Extension, Json, Router,
+    extract::{MatchedPath, Request},
     response::{Html, IntoResponse},
     routing::get,
 };
 use indexmap::IndexMap;
 use sqlx::PgPool;
 use tower_http::trace::TraceLayer;
+use tracing::Span;
 
 use crate::error::AppError;
 
@@ -146,7 +148,22 @@ pub fn app(state: AppState) -> Router {
         // axum attaches it to the routes registered so far: it must stay last.
         .method_not_allowed_fallback(method_not_allowed)
         .layer(Extension(Arc::new(api)))
-        .layer(TraceLayer::new_for_http())
+        .layer(TraceLayer::new_for_http().make_span_with(request_span))
+}
+
+/// Names a request by its route, never by its URI, whose query carries search
+/// terms such as the email a super admin looks up.
+fn request_span(request: &Request) -> Span {
+    let route = request
+        .extensions()
+        .get::<MatchedPath>()
+        .map(MatchedPath::as_str);
+    tracing::debug_span!(
+        "request",
+        method = %request.method(),
+        route,
+        version = ?request.version(),
+    )
 }
 
 async fn openapi(Extension(api): Extension<Arc<OpenApi>>) -> impl IntoResponse {
