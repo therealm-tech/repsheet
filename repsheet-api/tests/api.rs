@@ -838,6 +838,74 @@ async fn serves_the_openapi_document_and_the_probe(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn declares_every_tag_its_operations_use(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (_, document) = app.send(Method::GET, "/openapi.json", None, None).await;
+    let declared: Vec<&str> = document["tags"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tag| tag["name"].as_str().unwrap())
+        .collect();
+    for (path, item) in document["paths"].as_object().unwrap() {
+        for (method, operation) in item.as_object().unwrap() {
+            let tags = operation["tags"].as_array().unwrap();
+            assert!(!tags.is_empty(), "{method} {path} has no tag");
+            for tag in tags {
+                assert!(
+                    declared.contains(&tag.as_str().unwrap()),
+                    "{method} {path} uses the undeclared tag {tag}"
+                );
+            }
+        }
+    }
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn answers_unknown_routes_and_methods_with_problems(pool: PgPool) {
+    let app = TestApp::new(pool);
+    for (method, uri, status, kind) in [
+        (
+            Method::GET,
+            "/v1/nothing-here",
+            StatusCode::NOT_FOUND,
+            "urn:repsheet:problem:not-found",
+        ),
+        (
+            Method::PATCH,
+            "/v1/tokens",
+            StatusCode::METHOD_NOT_ALLOWED,
+            "urn:repsheet:problem:method-not-allowed",
+        ),
+    ] {
+        let response = app
+            .router
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(method.clone())
+                    .uri(uri)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), status, "{method} {uri}");
+        assert_eq!(
+            response.headers()[header::CONTENT_TYPE],
+            "application/problem+json"
+        );
+        if status == StatusCode::METHOD_NOT_ALLOWED {
+            assert_eq!(response.headers()[header::ALLOW], "POST");
+        }
+        let bytes = response.into_body().collect().await.unwrap().to_bytes();
+        let problem: Value = serde_json::from_slice(&bytes).unwrap();
+        assert_eq!(problem["type"], kind);
+        assert_eq!(problem["status"], status.as_u16());
+    }
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
 async fn upserts_the_super_admin_on_start_up(pool: PgPool) {
     let app = TestApp::new(pool.clone());
     let token = app.super_admin().await;

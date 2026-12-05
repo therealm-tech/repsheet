@@ -427,8 +427,8 @@ carries its own version, and its `appVersion` names the release of the images it
   Only its author edits it, and only its author or the workout's owner deletes it; anyone else who
   reads it gets `403` (`not-author`).
 - Every error response is an RFC 9457 problem document (`application/problem+json`) with a stable
-  `type` URN; validation failures list the offending fields by their JSON path
-  (`exercises[0].sets[2].reps`).
+  `type` URN, unknown paths (`404`) and methods (`405`) included; validation failures list the
+  offending fields by their JSON path (`exercises[0].sets[2].reps`).
 - A block or template exercise is counted in one of its exercise's modes, done with one of its
   equipment and held with one of its grips or none. No table check can see across the two tables:
   the API checks it on every write, and refusing to remove a logged mode, equipment or grip keeps it

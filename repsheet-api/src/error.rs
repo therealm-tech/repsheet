@@ -53,6 +53,8 @@ pub enum AppError {
     OwnCoach,
     #[error("the resource does not exist")]
     NotFound,
+    #[error("the resource does not support this method")]
+    MethodNotAllowed,
     #[error("{}", .0.detail())]
     Conflict(Conflict),
     #[error(transparent)]
@@ -200,6 +202,11 @@ impl AppError {
                 StatusCode::NOT_FOUND,
                 "urn:repsheet:problem:not-found",
                 "Not found",
+            ),
+            Self::MethodNotAllowed => (
+                StatusCode::METHOD_NOT_ALLOWED,
+                "urn:repsheet:problem:method-not-allowed",
+                "Method not allowed",
             ),
             Self::Conflict(conflict) => (StatusCode::CONFLICT, conflict.kind(), "Conflict"),
             Self::Database(_) | Self::Internal(_) => (
