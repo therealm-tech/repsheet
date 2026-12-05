@@ -8,7 +8,7 @@ See the [root README](../README.md) for what RepSheet is and how to run the whol
 
 ### Prerequisites
 
-- Node.js at the version in [.nvmrc](.nvmrc), with npm
+- Node.js at the version pinned in the root [mise.toml](../mise.toml), with npm
 - The RepSheet API listening on `http://localhost:3100` (the dev server proxies `/api` to it)
 
 ### Installation
