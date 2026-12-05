@@ -19,9 +19,9 @@ and the application's design in its [ARCHITECTURE.md](https://github.com/thereal
   (`existingSecret.name`, and `existingSecret.key` when its entry is named differently).
 - Values under `global` apply to both components. Each can be overridden for one component by
   setting the same key under `api` or `webapp`, e.g. `api.replicaCount`.
-- Both containers run as UID 65532 with a read-only root filesystem. The webapp mounts `emptyDir`
-  volumes on `/etc/nginx/conf.d`, where its entrypoint renders the nginx configuration, and on
-  `/tmp`, for nginx's pid and temporary files.
+- Both containers run as UID 65532 with a read-only root filesystem. The webapp mounts an
+  `emptyDir` volume on `/tmp`, where its entrypoint renders the nginx server block and nginx keeps
+  its pid and temporary files.
 - Put TLS in front of the webapp, at the Ingress or the Gateway: tokens travel in an
   `Authorization` header.
 
@@ -104,7 +104,7 @@ and the application's design in its [ARCHITECTURE.md](https://github.com/thereal
 | global.securityContext.allowPrivilegeEscalation | bool | `false` | Forbid gaining more privileges than the parent process. |
 | global.securityContext.capabilities | object | `{"drop":["ALL"]}` | Linux capabilities. |
 | global.securityContext.capabilities.drop | list | `["ALL"]` | Capabilities removed from the containers. |
-| global.securityContext.readOnlyRootFilesystem | bool | `true` | Mount the image read-only; the webapp gets `emptyDir` volumes where nginx writes. |
+| global.securityContext.readOnlyRootFilesystem | bool | `true` | Mount the image read-only; the webapp gets an `emptyDir` volume on `/tmp`, where nginx writes. |
 | global.service | object | `{"type":"ClusterIP"}` | Service settings; each component sets its own `service.port`. |
 | global.service.type | string | `"ClusterIP"` | Kubernetes Service type. |
 | global.serviceAccount | object | `{"annotations":{},"create":true}` | ServiceAccount settings; each component gets its own ServiceAccount. |

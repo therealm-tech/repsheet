@@ -5,4 +5,8 @@ target/
 **/node_modules/
 repsheet-webapp/dist/
 docs/
-*.md
+**/*.md
+**/*.log
+# Vite bakes the VITE_* variables of an .env file into the bundle.
+**/.env
+**/.env.*

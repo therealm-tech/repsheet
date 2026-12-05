@@ -57,18 +57,13 @@ spec:
           securityContext:
             {{- toYaml $c.securityContext | nindent 12 }}
           volumeMounts:
-            {{- /* The image's entrypoint renders its server block here, and exits when it cannot. */}}
-            - name: nginx-conf
-              mountPath: /etc/nginx/conf.d
-            {{- /* nginx.conf puts the pid file and every temp path under /tmp. */}}
+            {{- /* The rendered server block, the pid file and every temp path of nginx live under /tmp. */}}
             - name: tmp
               mountPath: /tmp
             {{- with $c.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
       volumes:
-        - name: nginx-conf
-          emptyDir: {}
         - name: tmp
           emptyDir: {}
         {{- with $c.extraVolumes }}

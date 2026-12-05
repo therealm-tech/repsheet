@@ -47,7 +47,7 @@ global:
   securityContext:
     # -- Forbid gaining more privileges than the parent process.
     allowPrivilegeEscalation: false
-    # -- Mount the image read-only; the webapp gets `emptyDir` volumes where nginx writes.
+    # -- Mount the image read-only; the webapp gets an `emptyDir` volume on `/tmp`, where nginx writes.
     readOnlyRootFilesystem: true
     # -- Linux capabilities.
     capabilities:
