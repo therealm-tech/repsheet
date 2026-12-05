@@ -4,7 +4,7 @@ import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { Logo } from "@/components/Logo";
-import { ErrorText, Segmented } from "@/components/ui";
+import { ErrorText, Initial, Segmented } from "@/components/ui";
 import i18n, { currentLocale, rememberLocale } from "@/i18n";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage, validationMessage } from "@/lib/api/errors";
@@ -41,9 +41,7 @@ function InvitationHello({ invitation }: { invitation: Invitation }) {
 	const { t } = useTranslation();
 	return (
 		<p className="invite-hello">
-			<span className="avatar avatar-coach" aria-hidden="true">
-				{invitation.coachName.charAt(0).toUpperCase()}
-			</span>
+			<Initial name={invitation.coachName} variant="coach" />
 			<span>
 				{t("invite.hello", { coach: invitation.coachName })}{" "}
 				{invitation.workoutCount === 0

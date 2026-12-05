@@ -2,7 +2,7 @@ import { useQueries } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AddAthleteButton } from "@/components/AthleteProfile";
-import { Empty, ErrorText } from "@/components/ui";
+import { Empty, ErrorText, Initial } from "@/components/ui";
 import { api, keys } from "@/lib/api/endpoints";
 import type { Athlete, PlannedSessionSummary } from "@/lib/api/schemas";
 import { formatDay, formatShortInstant, today } from "@/lib/dates";
@@ -48,9 +48,7 @@ function AthleteRow({ athlete, sessions, failed }: AthleteRowProps) {
 			params={{ athleteId: athlete.id }}
 			className="list-item"
 		>
-			<span className="list-icon" aria-hidden="true">
-				{athlete.name.charAt(0).toUpperCase()}
-			</span>
+			<Initial name={athlete.name} variant="list" />
 			<span className="grow">
 				<span className="strong">
 					{athlete.name}

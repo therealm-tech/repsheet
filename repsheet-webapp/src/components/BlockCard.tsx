@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { CommentThread } from "@/components/CommentThread";
-import { KindTag } from "@/components/ui";
+import { Initial, KindTag } from "@/components/ui";
 import i18n from "@/i18n";
 import { previousPerformanceQuery } from "@/lib/api/endpoints";
 import type {
@@ -252,9 +252,7 @@ export function PlannedBlockCard({
 					</span>
 					{entry.note && coach ? (
 						<span className="plan-note">
-							<span className="avatar avatar-coach" aria-hidden="true">
-								{coach.name.charAt(0).toUpperCase()}
-							</span>
+							<Initial name={coach.name} variant="coach" />
 							<span className="sr-only">
 								{coach.name} · {t("comments.coach")} :
 							</span>
