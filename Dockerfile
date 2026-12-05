@@ -37,10 +37,17 @@ ENTRYPOINT ["/usr/local/bin/repsheet-api"]
 CMD ["serve"]
 
 FROM nginx:1.31.8-alpine3.24@sha256:713fc2ebfd92e8217db451477182ee91944b123d2b1ee9fd5a8c6e91ca6c3a11 AS webapp
-# The base ships libxslt 1.1.43-r3 (CVE-2026-87636, CVE-2026-9947, HIGH), which fails the Trivy
-# image scan. Remove this upgrade once the base ships r4: Alpine keeps only the latest revision,
-# so the pin breaks the build as soon as a newer one is published.
-RUN apk add --no-cache libxslt=1.1.43-r4 \
+# The base ships busybox, openssl, libxml2 and libxslt revisions with HIGH CVEs that fail the
+# Trivy image scan; these upgrades pull in the fixed ones. Drop each pin once the base ships that
+# revision: Alpine keeps only the latest one, so a pin breaks the build when a newer one is out.
+RUN apk add --no-cache \
+        busybox=1.37.0-r32 \
+        busybox-binsh=1.37.0-r32 \
+        libcrypto3=3.5.10-r0 \
+        libssl3=3.5.10-r0 \
+        libxml2=2.13.9-r5 \
+        libxslt=1.1.43-r4 \
+        ssl_client=1.37.0-r32 \
     && addgroup -g 65532 -S repsheet \
     && adduser -u 65532 -S -D -H -h /nonexistent -s /sbin/nologin -G repsheet repsheet \
     && rm /etc/nginx/conf.d/default.conf \
