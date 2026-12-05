@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { ApiError, UnexpectedResponseError } from "@/lib/api/client";
 import { api } from "@/lib/api/endpoints";
 import { tokenStore } from "@/lib/auth";
@@ -83,11 +83,9 @@ describe("api client", () => {
 				locale: "fr",
 			})
 			.catch((e: unknown) => e);
-		expect(error).toBeInstanceOf(ApiError);
-		expect((error as ApiError).status).toBe(422);
-		expect((error as ApiError).fieldError("password")).toBe(
-			"8 caractères minimum.",
-		);
+		assert(error instanceof ApiError);
+		expect(error.status).toBe(422);
+		expect(error.fieldError("password")).toBe("8 caractères minimum.");
 	});
 
 	it("logs out on a 401", async () => {

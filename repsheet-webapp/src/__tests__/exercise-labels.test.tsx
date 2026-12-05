@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { ExercisePicker } from "@/components/ExercisePicker";
 import { ExerciseDetailPage } from "@/pages/ExerciseDetailPage";
 import {
@@ -39,15 +40,13 @@ describe("exercise labels in the picker", () => {
 		renderWithClient(<ExercisePicker onSelect={vi.fn()} />);
 
 		const item = (await screen.findByText("Développé couché")).closest("li");
-		expect(item).not.toBeNull();
-		const badges = within(item as HTMLElement);
+		assert(item instanceof HTMLElement);
+		const badges = within(item);
 		expect(badges.getByText("Programme A")).toBeInTheDocument();
 		expect(badges.getByText("Push")).toBeInTheDocument();
-		expect(
-			within(screen.getByText("Dips").closest("li") as HTMLElement).queryByText(
-				"Push",
-			),
-		).not.toBeInTheDocument();
+		const dipsItem = screen.getByText("Dips").closest("li");
+		assert(dipsItem instanceof HTMLElement);
+		expect(within(dipsItem).queryByText("Push")).not.toBeInTheDocument();
 	});
 
 	it("filters by a label, and stops filtering when it is pressed again", async () => {
@@ -112,7 +111,9 @@ describe("exercise labels on the exercise page", () => {
 			}),
 			"GET /v1/exercise-labels": () => ({ status: 200, body: known }),
 			"PUT /v1/exercises/bench/labels": (call) => {
-				const { labels } = call.body as { labels: string[] };
+				const { labels } = z
+					.object({ labels: z.array(z.string()) })
+					.parse(call.body);
 				current = { ...current, labels };
 				return { status: 200, body: { labels } };
 			},
