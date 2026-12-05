@@ -122,6 +122,19 @@ tagged `X.Y.Z`, `X.Y` and `X`: `ghcr.io/therealm-tech/repsheet-api` and
 `ghcr.io/therealm-tech/repsheet-webapp`. The available versions are listed on the
 [releases page](https://github.com/therealm-tech/repsheet/releases).
 
+Each image carries a build provenance attestation and a CycloneDX SBOM, signed in this
+repository's CI and stored in the registry beside it; the release page attaches the SBOMs as
+`repsheet-api-<version>.cdx.json` and `repsheet-webapp-<version>.cdx.json`. Check an image before
+running it:
+
+```sh
+gh attestation verify oci://ghcr.io/therealm-tech/repsheet-api:<version> --repo therealm-tech/repsheet
+```
+
+```sh
+gh attestation verify oci://ghcr.io/therealm-tech/repsheet-webapp:<version> --repo therealm-tech/repsheet
+```
+
 Run the API with `DATABASE_URL` pointing at a PostgreSQL 19 database, and the webapp with `API_HOST`
 pointing at the API. Put TLS in front of the webapp: tokens travel in an `Authorization` header.
 
