@@ -29,6 +29,8 @@ use indexmap::IndexMap;
 use sqlx::PgPool;
 use tower_http::trace::TraceLayer;
 
+use crate::error::AppError;
+
 /// Shared state handed to every handler.
 #[derive(Clone)]
 pub struct AppState {
@@ -99,6 +101,7 @@ pub fn app(state: AppState) -> Router {
                 "Sessions a coach plans for an athlete on a given day, and the workouts \
                  logged from them.",
             ),
+            ("Users", "Every account, administered by super admins."),
         ]
         .into_iter()
         .map(|(name, description)| Tag {
@@ -139,6 +142,9 @@ pub fn app(state: AppState) -> Router {
         .route("/openapi.json", get(openapi))
         .route("/docs", get(docs))
         .route("/healthz", get(healthz))
+        .fallback(not_found)
+        // axum attaches it to the routes registered so far: it must stay last.
+        .method_not_allowed_fallback(method_not_allowed)
         .layer(Extension(Arc::new(api)))
         .layer(TraceLayer::new_for_http())
 }
@@ -153,4 +159,12 @@ async fn docs() -> Html<&'static str> {
 
 async fn healthz() -> &'static str {
     "ok"
+}
+
+async fn not_found() -> AppError {
+    AppError::NotFound
+}
+
+async fn method_not_allowed() -> AppError {
+    AppError::MethodNotAllowed
 }
