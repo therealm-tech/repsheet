@@ -65,7 +65,13 @@ async function send(
 	}
 	const url = buildUrl(path, options.query);
 	logger.debug("api.request", { method, url });
-	const response = await fetch(url, init);
+	let response: Response;
+	try {
+		response = await fetch(url, init);
+	} catch (error) {
+		logger.warn("api.network_error", { method, url, error: String(error) });
+		throw error;
+	}
 	logger.debug("api.response", { method, url, status: response.status });
 	if (!response.ok) {
 		let problem: Problem | null = null;

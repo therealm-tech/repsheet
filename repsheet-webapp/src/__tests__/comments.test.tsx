@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { PlannedBlockCard } from "@/components/BlockCard";
 import { BlockSheet } from "@/components/BlockSheet";
 import type {
@@ -246,11 +246,9 @@ describe("comments on an exercise", () => {
 			}),
 			"Trop facile",
 		);
-		await ui.click(
-			within(thread).getAllByRole("button", {
-				name: "Envoyer",
-			})[1] as HTMLElement,
-		);
+		const send = within(thread).getAllByRole("button", { name: "Envoyer" })[1];
+		assert(send);
+		await ui.click(send);
 		await waitFor(() =>
 			expect(calls.find((c) => c.method === "POST")?.body).toEqual({
 				blockExerciseId: "be2",
@@ -260,10 +258,9 @@ describe("comments on an exercise", () => {
 
 		await ui.click(screen.getByRole("button", { name: "Enregistrer le bloc" }));
 		await waitFor(() => expect(onClose).toHaveBeenCalled());
-		const put = calls.find((c) => c.method === "PUT")?.body as {
-			exercises: { id?: string }[];
-		};
-		expect(put.exercises.map((e) => e.id)).toEqual(["be1", "be2"]);
+		expect(calls.find((c) => c.method === "PUT")?.body).toMatchObject({
+			exercises: [{ id: "be1" }, { id: "be2" }],
+		});
 		expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
 	});
 
