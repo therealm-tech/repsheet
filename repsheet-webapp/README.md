@@ -9,13 +9,20 @@ See the [root README](../README.md) for what RepSheet is and how to run the whol
 ### Prerequisites
 
 - Node.js at the version pinned in the root [mise.toml](../mise.toml), with npm
-- The RepSheet API listening on `http://localhost:3100` (the dev server proxies `/api` to it)
+- The RepSheet API listening on `http://localhost:3100`, since the dev server proxies `/api` to it;
+  [CONTRIBUTING.md](../CONTRIBUTING.md#development-setup) runs one from the sources
 
 ### Installation
 
 ```sh
 npm ci
 ```
+
+### Configuration
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `VITE_LOG_LEVEL` | no | `debug` in dev, `warn` in builds | Browser console verbosity: `debug`, `info`, `warn`, `error` or `silent` |
 
 ### Usage
 
@@ -36,9 +43,3 @@ The dev server registers no service worker. To try the installable app, serve th
 ```sh
 npm run preview
 ```
-
-### Configuration
-
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `VITE_LOG_LEVEL` | no | `debug` in dev, `warn` in builds | Browser console verbosity: `debug`, `info`, `warn`, `error` or `silent` |

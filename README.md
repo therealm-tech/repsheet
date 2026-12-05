@@ -86,9 +86,8 @@ each variable also exists as a command-line flag (`repsheet-api serve --help`).
 | `LOG_FILTER` | no | `info` | [`tracing` filter directive](https://docs.rs/tracing-subscriber/latest/tracing_subscriber/filter/struct.EnvFilter.html#directives), e.g. `repsheet_api=debug` |
 | `LOG_FORMAT` | no | `text` | `text` or `json` |
 
-On start-up, the API applies its database migrations, then creates the super admin account, or
-gives it back the configured password and the super admin role if it already exists. Super admins
-can promote other accounts.
+On start-up, the API applies its database migrations, then brings the
+[super admin account](ARCHITECTURE.md#design-decisions) in line with these variables.
 
 The **webapp** image (`repsheet-webapp`) serves the front end on port 8080 and forwards `/api/` to
 the API:
