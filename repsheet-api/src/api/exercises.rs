@@ -26,7 +26,10 @@ use crate::{
         },
     },
     domain::{BlockKind, Choices, Equipment, Grip, Load, Mode, TextEnum},
-    error::{AppError, AppResult, Conflict, FieldError, conflict_on_reference, conflict_on_unique},
+    error::{
+        AppError, AppResult, Conflict, FieldError, conflict_on_reference, conflict_on_unique,
+        schema_field_error,
+    },
 };
 
 pub fn routes() -> ApiRouter<AppState> {
@@ -456,34 +459,76 @@ fn distinct<T: PartialEq>(values: &[T]) -> Result<(), ValidationError> {
     Ok(())
 }
 
-/// The values an exercise offers for one choice, from a create or update
-/// request, checked against the default one the request gives with them.
-fn offered<T: TextEnum>(
-    values: impl IntoIterator<Item = impl Into<T>>,
+/// Checks that `default` suits `values`, whose repeats `distinct` reports.
+fn default_offered<T: TextEnum>(
+    values: &[impl Into<T> + Copy],
     default: Option<impl Into<T>>,
     field: &str,
-    default_field: &str,
-) -> AppResult<Choices<T>> {
-    let choices = Choices::new(values.into_iter().map(Into::into)).ok_or_else(|| {
-        AppError::Validation(vec![FieldError::new(field, "give each value once")])
-    })?;
+    default_field: &'static str,
+) -> Result<(), ValidationError> {
     let default = default.map(Into::into);
-    if !choices.admits_default(default) {
-        let message = if default.is_some() {
-            format!("must be one of `{field}`")
-        } else {
-            format!("required when `{field}` is not empty")
-        };
-        return Err(AppError::Validation(vec![FieldError::new(
-            default_field,
-            message,
-        )]));
+    if Choices::new(values.iter().copied().map(Into::into))
+        .is_none_or(|choices| choices.admits_default(default))
+    {
+        return Ok(());
     }
-    Ok(choices)
+    let message = if default.is_some() {
+        format!("must be one of `{field}`")
+    } else {
+        format!("required when `{field}` is not empty")
+    };
+    Err(schema_field_error(default_field, "not_offered", message))
+}
+
+fn defaults_offered(
+    modes: &[ModeDto],
+    default_mode: ModeDto,
+    equipment: &[EquipmentDto],
+    default_equipment: EquipmentDto,
+    grips: &[GripDto],
+    default_grip: Option<GripDto>,
+) -> Result<(), ValidationError> {
+    default_offered::<Mode>(modes, Some(default_mode), "modes", "default_mode")?;
+    default_offered::<Equipment>(
+        equipment,
+        Some(default_equipment),
+        "equipment",
+        "default_equipment",
+    )?;
+    default_offered::<Grip>(grips, default_grip, "grips", "default_grip")
+}
+
+fn create_defaults_offered(request: &CreateExerciseRequest) -> Result<(), ValidationError> {
+    defaults_offered(
+        &request.modes,
+        request.default_mode,
+        &request.equipment,
+        request.default_equipment,
+        &request.grips,
+        request.default_grip,
+    )
+}
+
+fn update_defaults_offered(request: &UpdateExerciseRequest) -> Result<(), ValidationError> {
+    defaults_offered(
+        &request.modes,
+        request.default_mode,
+        &request.equipment,
+        request.default_equipment,
+        &request.grips,
+        request.default_grip,
+    )
+}
+
+/// The values of a validated request, which `distinct` keeps free of repeats.
+fn choices<T: TextEnum>(values: &[impl Into<T> + Copy]) -> AppResult<Choices<T>> {
+    Choices::new(values.iter().copied().map(Into::into))
+        .ok_or_else(|| anyhow::anyhow!("a validated request repeats a value").into())
 }
 
 #[derive(Deserialize, JsonSchema, Validate)]
 #[serde(rename_all = "camelCase")]
+#[validate(schema(function = create_defaults_offered))]
 pub struct CreateExerciseRequest {
     #[validate(nested)]
     pub names: ExerciseNamesRequest,
@@ -512,6 +557,7 @@ pub struct CreateExerciseRequest {
 
 #[derive(Deserialize, JsonSchema, Validate)]
 #[serde(rename_all = "camelCase")]
+#[validate(schema(function = update_defaults_offered))]
 pub struct UpdateExerciseRequest {
     #[validate(nested)]
     pub names: ExerciseNamesRequest,
@@ -630,27 +676,12 @@ async fn create(
     let exercise = NewExercise {
         name_fr: request.names.fr(),
         name_en: request.names.en(),
-        modes: offered(
-            request.modes.iter().copied(),
-            Some(request.default_mode),
-            "modes",
-            "defaultMode",
-        )?,
+        modes: choices(&request.modes)?,
         default_mode: request.default_mode.into(),
         load: request.load.into(),
-        equipment: offered(
-            request.equipment.iter().copied(),
-            Some(request.default_equipment),
-            "equipment",
-            "defaultEquipment",
-        )?,
+        equipment: choices(&request.equipment)?,
         default_equipment: request.default_equipment.into(),
-        grips: offered(
-            request.grips.iter().copied(),
-            request.default_grip,
-            "grips",
-            "defaultGrip",
-        )?,
+        grips: choices(&request.grips)?,
         default_grip: request.default_grip.map(Into::into),
         unilateral: request.unilateral,
     };
@@ -700,27 +731,12 @@ async fn update(
     let exercise = NewExercise {
         name_fr: request.names.fr(),
         name_en: request.names.en(),
-        modes: offered(
-            request.modes.iter().copied(),
-            Some(request.default_mode),
-            "modes",
-            "defaultMode",
-        )?,
+        modes: choices(&request.modes)?,
         default_mode: request.default_mode.into(),
         load: request.load.into(),
-        equipment: offered(
-            request.equipment.iter().copied(),
-            Some(request.default_equipment),
-            "equipment",
-            "defaultEquipment",
-        )?,
+        equipment: choices(&request.equipment)?,
         default_equipment: request.default_equipment.into(),
-        grips: offered(
-            request.grips.iter().copied(),
-            request.default_grip,
-            "grips",
-            "defaultGrip",
-        )?,
+        grips: choices(&request.grips)?,
         default_grip: request.default_grip.map(Into::into),
         unilateral: request.unilateral,
     };
