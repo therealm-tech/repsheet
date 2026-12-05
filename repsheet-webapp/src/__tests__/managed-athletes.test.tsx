@@ -427,9 +427,7 @@ describe("merging a profile into the athlete's account", () => {
 			),
 		).toBeVisible();
 		expect(calls.some((c) => c.method === "POST")).toBe(false);
-		await ui.click(
-			within(sheet).getByRole("button", { name: "Confirmer la fusion" }),
-		);
+		await ui.click(within(sheet).getByRole("button", { name: "Fusionner" }));
 
 		await waitFor(() =>
 			expect(router.state.location.pathname).toBe("/athletes/a1"),

@@ -664,9 +664,7 @@ describe("BlockSheet", () => {
 		});
 
 		await ui.click(screen.getByText("Supprimer le bloc"));
-		await ui.click(
-			screen.getByRole("button", { name: "Confirmer la suppression" }),
-		);
+		await ui.click(screen.getByRole("button", { name: "Supprimer" }));
 		await waitFor(() =>
 			expect(calls.some((c) => c.method === "DELETE")).toBe(true),
 		);

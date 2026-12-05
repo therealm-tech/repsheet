@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { lostAccess, NoLongerCoach } from "@/components/NoLongerCoach";
+import { Loading } from "@/components/ui";
 import { WorkoutReadOnly } from "@/components/WorkoutReadOnly";
 import { api, keys } from "@/lib/api/endpoints";
 import { formatDay, formatMinutes } from "@/lib/dates";
@@ -27,7 +28,11 @@ export function SharedWorkoutPage({
 		return <NoLongerCoach />;
 	}
 	if (!workout.data) {
-		return <main className="screen muted">{t("common.loading")}</main>;
+		return (
+			<main className="screen">
+				<Loading />
+			</main>
+		);
 	}
 	const w = workout.data;
 	const meta = [

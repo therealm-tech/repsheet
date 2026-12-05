@@ -21,6 +21,7 @@ import {
 	ConfirmButton,
 	ErrorText,
 	KindTag,
+	Loading,
 	Sheet,
 } from "@/components/ui";
 import i18n from "@/i18n";
@@ -704,7 +705,7 @@ export function BlockSheet(props: BlockSheetProps) {
 						) : null}
 					</>
 				) : grid === null ? (
-					<p className="muted">{t("block.preparing")}</p>
+					<Loading />
 				) : (
 					<>
 						{instructions.length > 0 ? (

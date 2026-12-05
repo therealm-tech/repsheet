@@ -6,11 +6,10 @@ export const fr = {
 		cancel: "Annuler",
 		choose: "Choisir",
 		close: "Fermer",
-		confirmDelete: "Confirmer la suppression",
+		confirmDelete: "Supprimer",
 		edit: "Modifier",
 		loading: "Chargement…",
 		next: "Suivant",
-		ok: "OK",
 		page: "Page {{page}} / {{pages}}",
 		previous: "Précédent",
 		save: "Enregistrer",
@@ -76,7 +75,7 @@ export const fr = {
 		plannedFrom: "Depuis {{name}}, prévue le {{day}}.",
 	},
 	history: {
-		empty: "Ton historique est vide.",
+		empty: "Aucune séance enregistrée.",
 		loadFailed: "Impossible de charger l'historique.",
 		loadMore: "Charger plus",
 	},
@@ -136,7 +135,6 @@ export const fr = {
 		plannedByCoach: "prévu par ton coach · touche une case pour ajuster",
 		plannedByYou: "prévu par toi · touche une case pour ajuster",
 		plannedLabel: "Bloc prévu {{position}}",
-		preparing: "Préparation du bloc…",
 		removeExercise: "Retirer {{name}}",
 		replaceExercise: "Remplacer {{name}}",
 		round: "Tour {{round}}",
@@ -382,7 +380,6 @@ export const fr = {
 		coachesEmpty: "Tu n'as pas de coach.",
 		coachesIntro:
 			"Un coach te prévoit des séances et voit celles que tu notes à partir d'elles, ainsi que celles que tu choisis de partager. Il a accès dès que tu l'ajoutes, et le perd dès que tu le retires.",
-		confirmRemove: "Confirmer le retrait",
 		loadFailed: "Impossible de charger tes coachs.",
 		remove: "Retirer",
 		removeMessage:
@@ -393,7 +390,7 @@ export const fr = {
 	},
 	athlete: {
 		backToAthletes: "Retour à mes athlètes",
-		confirmMerge: "Confirmer la fusion",
+		confirmMerge: "Fusionner",
 		merge: "Fusionner la fiche",
 		mergeChoose: "Choisir un athlète",
 		mergeInto: "Même athlète que",
