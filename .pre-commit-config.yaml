@@ -4,7 +4,7 @@ default_install_hook_types:
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
       - id: trailing-whitespace
       - id: end-of-file-fixer
@@ -17,12 +17,12 @@ repos:
         # tsconfig files are JSONC (comments, trailing commas).
         exclude: tsconfig.*\.json$
       - id: check-added-large-files
-        exclude: ^repsheet-webapp/package-lock\.json$
+        exclude: ^(.*/)?(package-lock\.json|Cargo\.lock)$
       - id: check-merge-conflict
       - id: detect-private-key
 
   - repo: https://github.com/adrienverge/yamllint
-    rev: v1.38.0
+    rev: cba56bcde1fdd01c1deb3f945e69764c291a6530  # frozen: v1.38.0
     hooks:
       - id: yamllint
         args:
@@ -31,14 +31,23 @@ repos:
         exclude: ^charts/[^/]+/templates/
 
   - repo: https://github.com/hadolint/hadolint
-    rev: v2.15.1
+    rev: 2eece55955ced00200be9729e9728cb7dacca505  # frozen: v2.15.1
     hooks:
       - id: hadolint
 
-  - repo: https://github.com/rhysd/actionlint
-    rev: v1.7.12
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
     hooks:
-      - id: actionlint
+      - id: zizmor
+        args:
+          - --offline
+          - --strict-collection
+          - --no-progress
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: a6564f5d57444e123433a5c9af733e3975c77229  # frozen: v0.11.0.1-1
+    hooks:
+      - id: shellcheck
 
   - repo: https://github.com/python-jsonschema/check-jsonschema
     rev: 5cd68003238a7d47422b94d96a5fa492667cc92c  # frozen: 0.40.0
@@ -46,7 +55,7 @@ repos:
       - id: check-taskfile
 
   - repo: https://github.com/sqlfluff/sqlfluff
-    rev: 4.4.0
+    rev: 0348222a3bcdb0226563f7349c5a39beb0641955  # frozen: 4.4.0
     hooks:
       - id: sqlfluff-lint
 
@@ -66,12 +75,6 @@ repos:
         language: system
         files: ^mise\.toml$
         pass_filenames: false
-      - id: shellcheck
-        name: shellcheck
-        entry: shellcheck
-        language: system
-        types:
-          - shell
       - id: trivy-dockerfile
         name: trivy config (Dockerfile)
         entry: trivy config --exit-code 1 Dockerfile

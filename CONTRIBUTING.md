@@ -118,7 +118,7 @@ pre-commit run cargo-clippy --all-files
 | `check-added-large-files`, `check-merge-conflict`, `detect-private-key` | accidental content | remove it |
 | `yamllint` | YAML style ([.yamllint.yaml](.yamllint.yaml)) | block style, no `---` |
 | `hadolint`, `trivy-dockerfile` | the [Dockerfile](Dockerfile) | fix the finding |
-| `actionlint` | GitHub workflows | fix the workflow |
+| `zizmor` | GitHub workflows, pre-commit and Dependabot configuration: schema and security | fix the finding |
 | `check-taskfile` | [Taskfile.yml](Taskfile.yml) matches Task's schema | fix the task |
 | `mise-fmt` | [mise.toml](mise.toml) formatting | fixes itself; re-stage |
 | `sqlfluff-lint` | migrations and queries ([.sqlfluff](.sqlfluff)) | `sqlfluff fix <file>` |
@@ -152,6 +152,9 @@ is not required. Publishing uses the workflow's own `GITHUB_TOKEN` (`packages: w
 `artifact-metadata: write` on the job that attests the images), so no secret has to be configured.
 Dependabot opens weekly updates for Cargo, npm, Docker images and GitHub Actions
 ([.github/dependabot.yaml](.github/dependabot.yaml)).
+
+Only runs on `main` save the build caches (Docker layers, Rust `target/`), and a run that publishes
+restores none: a poisoned cache entry cannot reach a released artefact.
 
 ## Submitting a change
 
