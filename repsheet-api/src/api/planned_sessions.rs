@@ -608,6 +608,7 @@ async fn update_block(
     }
     let block = load_block(&mut tx, session.id, path.block_id, user.locale).await?;
     tx.commit().await?;
+    tracing::debug!(planned_session_id = %session.id, block_id = %path.block_id, by = %user.id, "planned block updated");
     Ok(Json(block))
 }
 
@@ -621,6 +622,9 @@ async fn delete_block(
         db::planned_sessions::find(&mut *conn, path.planned_session_id, user.id).await?
     {
         db::templates::delete_block(&mut *conn, path.block_id, session.id).await?;
+        tracing::debug!(planned_session_id = %session.id, block_id = %path.block_id, by = %user.id, "planned block deleted");
+    } else {
+        tracing::debug!(planned_session_id = %path.planned_session_id, by = %user.id, "no planned session to delete a block from");
     }
     Ok(NoContent)
 }

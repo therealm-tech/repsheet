@@ -332,6 +332,7 @@ async fn update_preferences(
     )
     .await?
     .ok_or(AppError::Unauthorized)?;
+    tracing::debug!(user_id = %user.id, "preferences updated");
     Ok(Json(row.into()))
 }
 
