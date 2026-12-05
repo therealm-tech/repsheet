@@ -50,12 +50,13 @@ RUN apk add --no-cache \
         ssl_client=1.37.0-r32 \
     && addgroup -g 65532 -S repsheet \
     && adduser -u 65532 -S -D -H -h /nonexistent -s /sbin/nologin -G repsheet repsheet \
-    && rm /etc/nginx/conf.d/default.conf \
-    && chown repsheet:repsheet /var/cache/nginx /etc/nginx/conf.d
+    && rm /etc/nginx/conf.d/default.conf
 COPY repsheet-webapp/nginx/nginx.conf /etc/nginx/nginx.conf
 COPY repsheet-webapp/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=webapp-builder /usr/local/src/repsheet/dist /usr/share/nginx/html
-ENV API_HOST=api:3000
+# The entrypoint renders the templates there: /etc stays root-owned.
+ENV API_HOST=api:3000 \
+    NGINX_ENVSUBST_OUTPUT_DIR=/tmp
 USER 65532:65532
 EXPOSE 8080
 HEALTHCHECK CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]

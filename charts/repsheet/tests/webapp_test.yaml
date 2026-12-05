@@ -22,17 +22,15 @@ tests:
             name: API_HOST
             value: RELEASE-NAME-repsheet-api:80
 
-  - it: gives nginx writable directories on a read-only root filesystem
+  - it: gives nginx a writable /tmp on a read-only root filesystem
     template: webapp/deployment.yaml
     asserts:
       - equal:
           path: spec.template.spec.containers[0].securityContext.readOnlyRootFilesystem
           value: true
-      - contains:
+      - lengthEqual:
           path: spec.template.spec.containers[0].volumeMounts
-          content:
-            name: nginx-conf
-            mountPath: /etc/nginx/conf.d
+          count: 1
       - contains:
           path: spec.template.spec.containers[0].volumeMounts
           content:
@@ -70,7 +68,7 @@ tests:
     asserts:
       - lengthEqual:
           path: spec.template.spec.volumes
-          count: 3
+          count: 2
       - contains:
           path: spec.template.spec.containers[0].volumeMounts
           content:
