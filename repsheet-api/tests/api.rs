@@ -1,3 +1,4 @@
+use argon2::{Algorithm, Argon2, Params, PasswordHash, PasswordHasher, PasswordVerifier, Version};
 use axum::{
     Router,
     body::Body,
@@ -211,6 +212,71 @@ async fn rejects_duplicate_emails_and_wrong_passwords(pool: PgPool) {
         .await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     assert_eq!(problem["type"], "urn:repsheet:problem:invalid-credentials");
+}
+
+async fn stored_password_hash(pool: &PgPool, email: &str) -> String {
+    sqlx::query_scalar("SELECT password_hash FROM users WHERE email = $1")
+        .bind(email)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn logging_in_upgrades_an_outdated_password_hash(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    app.sign_up("alex@example.com").await;
+    let params = Params::new(8192, 1, 1, None).unwrap();
+    let outdated = Argon2::new(Algorithm::Argon2i, Version::V0x13, params)
+        .hash_password(b"correct horse")
+        .unwrap()
+        .to_string();
+    sqlx::query("UPDATE users SET password_hash = $1 WHERE email = $2")
+        .bind(&outdated)
+        .bind("alex@example.com")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let (status, body) = app.log_in("alex@example.com", "correct horse").await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert!(body["token"].is_string());
+
+    let stored = stored_password_hash(&pool, "alex@example.com").await;
+    let hash = PasswordHash::new(&stored).unwrap();
+    let current = Params::default();
+    assert_eq!(hash.algorithm, Algorithm::Argon2id.ident());
+    assert_eq!(hash.version, Some(Version::V0x13.into()));
+    let params = Params::try_from(&hash).unwrap();
+    assert_eq!(
+        (params.m_cost(), params.t_cost(), params.p_cost()),
+        (current.m_cost(), current.t_cost(), current.p_cost())
+    );
+    assert!(
+        Argon2::default()
+            .verify_password(b"correct horse", &hash)
+            .is_ok()
+    );
+    assert_eq!(
+        app.log_in("alex@example.com", "correct horse").await.0,
+        StatusCode::CREATED
+    );
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn logging_in_keeps_an_up_to_date_password_hash(pool: PgPool) {
+    let app = TestApp::new(pool.clone());
+    app.sign_up("alex@example.com").await;
+    let before = stored_password_hash(&pool, "alex@example.com").await;
+
+    assert_eq!(
+        app.log_in("alex@example.com", "correct horse").await.0,
+        StatusCode::CREATED
+    );
+    assert_eq!(
+        stored_password_hash(&pool, "alex@example.com").await,
+        before
+    );
 }
 
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]

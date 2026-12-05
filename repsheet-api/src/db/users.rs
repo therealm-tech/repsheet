@@ -106,6 +106,19 @@ pub async fn find_credentials(
         .await
 }
 
+pub async fn update_password_hash(
+    exec: impl PgExecutor<'_>,
+    id: Uuid,
+    password_hash: &str,
+) -> sqlx::Result<()> {
+    sqlx::query(include_str!("../../queries/users/update_password_hash.sql"))
+        .bind(id)
+        .bind(password_hash)
+        .execute(exec)
+        .await?;
+    Ok(())
+}
+
 /// Creates the configured super admin, or restores its password and role.
 pub async fn upsert_super_admin(
     exec: impl PgExecutor<'_>,

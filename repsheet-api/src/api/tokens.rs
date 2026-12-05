@@ -72,9 +72,21 @@ async fn create(
         tracing::debug!("login attempt for an unknown email");
         return Err(AppError::InvalidCredentials);
     };
-    if !auth::verify_password(request.password, credentials.password_hash).await? {
+    let auth::Verification::Match { rehash } =
+        auth::verify_password(request.password, credentials.password_hash).await?
+    else {
         tracing::debug!(user_id = %credentials.id, "login attempt with a wrong password");
         return Err(AppError::InvalidCredentials);
+    };
+    if let Some(hash) = rehash {
+        match db::users::update_password_hash(&state.pool, credentials.id, &hash).await {
+            Ok(()) => tracing::debug!(user_id = %credentials.id, "password hash upgraded"),
+            Err(error) => tracing::warn!(
+                user_id = %credentials.id,
+                %error,
+                "failed to store an upgraded password hash"
+            ),
+        }
     }
     let (token, digest) = auth::generate_token();
     let expires_at = Utc::now() + state.token_ttl;

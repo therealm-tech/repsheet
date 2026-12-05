@@ -1,6 +1,6 @@
 use aide::OperationInput;
 use anyhow::anyhow;
-use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
+use argon2::{Algorithm, Argon2, Params, PasswordHash, PasswordHasher, PasswordVerifier, Version};
 use axum::{
     extract::FromRequestParts,
     http::{header::AUTHORIZATION, request::Parts},
@@ -29,14 +29,50 @@ pub async fn hash_password(password: String) -> AppResult<String> {
     .map_err(|e| anyhow!("password hashing task failed: {e}"))?
 }
 
-pub async fn verify_password(password: String, hash: String) -> AppResult<bool> {
+pub enum Verification {
+    Mismatch,
+    /// `rehash` replaces a stored hash made with outdated settings.
+    Match {
+        rehash: Option<String>,
+    },
+}
+
+/// Rehashes on a match while the plaintext is at hand, so that raised
+/// settings reach existing accounts.
+pub async fn verify_password(password: String, hash: String) -> AppResult<Verification> {
     tokio::task::spawn_blocking(move || {
-        Argon2::default()
-            .verify_password(password.as_bytes(), hash.as_str())
-            .is_ok()
+        let argon2 = Argon2::default();
+        let Ok(hash) = PasswordHash::new(&hash) else {
+            return Ok(Verification::Mismatch);
+        };
+        if argon2.verify_password(password.as_bytes(), &hash).is_err() {
+            return Ok(Verification::Mismatch);
+        }
+        let rehash = if needs_rehash(&hash) {
+            let hash = argon2
+                .hash_password(password.as_bytes())
+                .map_err(|e| anyhow!("failed to rehash a password: {e}"))?;
+            Some(hash.to_string())
+        } else {
+            None
+        };
+        Ok(Verification::Match { rehash })
     })
     .await
-    .map_err(|e| anyhow!("password verification task failed: {e}").into())
+    .map_err(|e| anyhow!("password verification task failed: {e}"))?
+}
+
+/// Whether `hash` was made with other settings than `Argon2::default()`.
+fn needs_rehash(hash: &PasswordHash) -> bool {
+    let current = Params::default();
+    let Ok(params) = Params::try_from(hash) else {
+        return true;
+    };
+    hash.algorithm != Algorithm::default().ident()
+        || hash.version != Some(Version::default().into())
+        || params.m_cost() != current.m_cost()
+        || params.t_cost() != current.t_cost()
+        || params.p_cost() != current.p_cost()
 }
 
 /// A fresh bearer token and the digest stored in its place.
@@ -109,19 +145,75 @@ impl OperationInput for AuthUser {}
 mod tests {
     use super::*;
 
+    fn hash_with(algorithm: Algorithm, version: Version, m: u32, t: u32, p: u32) -> String {
+        let params = Params::new(m, t, p, None).unwrap();
+        Argon2::new(algorithm, version, params)
+            .hash_password(b"correct horse")
+            .unwrap()
+            .to_string()
+    }
+
     #[tokio::test]
     async fn a_hashed_password_verifies() {
         let hash = hash_password("correct horse".into()).await.unwrap();
-        assert!(
+        assert!(matches!(
             verify_password("correct horse".into(), hash.clone())
                 .await
-                .unwrap()
-        );
-        assert!(
-            !verify_password("battery staple".into(), hash)
+                .unwrap(),
+            Verification::Match { rehash: None }
+        ));
+        assert!(matches!(
+            verify_password("battery staple".into(), hash)
                 .await
-                .unwrap()
-        );
+                .unwrap(),
+            Verification::Mismatch
+        ));
+        assert!(matches!(
+            verify_password("correct horse".into(), "not a hash".into())
+                .await
+                .unwrap(),
+            Verification::Mismatch
+        ));
+    }
+
+    #[tokio::test]
+    async fn an_outdated_hash_is_rehashed_on_a_match_only() {
+        let outdated = hash_with(Algorithm::Argon2id, Version::V0x13, 8192, 1, 1);
+        assert!(matches!(
+            verify_password("battery staple".into(), outdated.clone())
+                .await
+                .unwrap(),
+            Verification::Mismatch
+        ));
+        let Verification::Match {
+            rehash: Some(rehash),
+        } = verify_password("correct horse".into(), outdated)
+            .await
+            .unwrap()
+        else {
+            panic!("an outdated hash gets a replacement");
+        };
+        assert!(!needs_rehash(&PasswordHash::new(&rehash).unwrap()));
+    }
+
+    #[test]
+    fn needs_rehash_compares_every_setting() {
+        let default = Params::default();
+        let (m, t, p) = (default.m_cost(), default.t_cost(), default.p_cost());
+        let current = hash_with(Algorithm::Argon2id, Version::V0x13, m, t, p);
+        assert!(!needs_rehash(&PasswordHash::new(&current).unwrap()));
+        for outdated in [
+            hash_with(Algorithm::Argon2i, Version::V0x13, m, t, p),
+            hash_with(Algorithm::Argon2id, Version::V0x10, m, t, p),
+            hash_with(Algorithm::Argon2id, Version::V0x13, m / 2, t, p),
+            hash_with(Algorithm::Argon2id, Version::V0x13, m, t - 1, p),
+            hash_with(Algorithm::Argon2id, Version::V0x13, m, t, p + 1),
+        ] {
+            assert!(
+                needs_rehash(&PasswordHash::new(&outdated).unwrap()),
+                "{outdated}"
+            );
+        }
     }
 
     #[test]
