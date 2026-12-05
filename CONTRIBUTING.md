@@ -141,15 +141,16 @@ repository, change its configuration in the same pull request and say why. CI ru
 | [quality](.github/workflows/quality.yaml) | every PR, `main` | `pre-commit run --all-files`, API tests against PostgreSQL, webapp tests, chart tests | `task lint`, then `task test` |
 | [build](.github/workflows/build.yaml) | PRs and `main` touching the images' inputs, manual | builds both images on native `amd64` and `arm64` runners, Trivy-scans them, pushes only when asked | `docker build --target api .` and `--target webapp`, then `trivy image` |
 | [security](.github/workflows/security.yaml) | every PR, `main`, daily, manual | `trivy fs` on the lockfiles and secrets; daily, `trivy image` on the latest released images | `trivy fs .` |
-| [release](.github/workflows/release.yaml) | tag `v*` | checks the tag matches the committed version, publishes the images, creates the GitHub release (not for `-rc` tags) | — |
+| [release](.github/workflows/release.yaml) | tag `v*` | checks the tag matches the committed version, publishes the images with their provenance attestation and CycloneDX SBOM, creates the GitHub release with the SBOMs attached (not for `-rc` tags) | — |
 | [chart](.github/workflows/chart.yaml) | tag `chart-*`, manual on such a tag | checks the tag matches `Chart.yaml` and, for a stable tag, the README's `helm install --version`, then pushes the chart to `oci://ghcr.io/therealm-tech/charts`; no GitHub release | `helm package charts/repsheet` |
 
 Merging requires every job of `quality` (`pre-commit`, `test (API)`, `test (webapp)`,
 `test (chart)`) and the `filesystem` job of `security`; `build` is path-filtered and informational.
 CodeQL runs from the repository's default setup, with no workflow file and no local equivalent, and
 is not required. Publishing uses the workflow's own `GITHUB_TOKEN` (`packages: write` on the
-`release` and `chart` workflows only), so no secret has to be configured. Dependabot opens weekly
-updates for Cargo, npm, Docker images and GitHub Actions
+`release` and `chart` workflows only, plus `id-token: write`, `attestations: write` and
+`artifact-metadata: write` on the job that attests the images), so no secret has to be configured.
+Dependabot opens weekly updates for Cargo, npm, Docker images and GitHub Actions
 ([.github/dependabot.yaml](.github/dependabot.yaml)).
 
 ## Submitting a change
