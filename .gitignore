@@ -4,6 +4,7 @@ target/
 # Node
 node_modules/
 repsheet-webapp/dist/
+repsheet-webapp/coverage/
 
 # Editors
 .vscode/
