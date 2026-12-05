@@ -1,3 +1,5 @@
+use std::sync::{Arc, Mutex};
+
 use axum::{
     Router,
     body::Body,
@@ -8,6 +10,7 @@ use repsheet_api::{AppState, app, ensure_super_admin};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use tower::ServiceExt;
+use tracing_subscriber::fmt::MakeWriter;
 
 const ADMIN_EMAIL: &str = "admin@example.com";
 const ADMIN_PASSWORD: &str = "admin password";
@@ -4686,6 +4689,62 @@ fn invited_sign_up(email: &str, invitation: &str) -> Value {
         "locale": "en",
         "invitation": invitation
     })
+}
+
+/// Collects what a `tracing` subscriber writes.
+#[derive(Clone, Default)]
+struct Logs(Arc<Mutex<Vec<u8>>>);
+
+impl Logs {
+    fn text(&self) -> String {
+        String::from_utf8(self.0.lock().unwrap().clone()).unwrap()
+    }
+}
+
+impl std::io::Write for Logs {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> MakeWriter<'a> for Logs {
+    type Writer = Self;
+
+    fn make_writer(&'a self) -> Self::Writer {
+        self.clone()
+    }
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn request_logs_never_carry_an_invitation_token(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (coach, athlete_id) = managed_athlete(&app).await;
+    let token = invite(&app, &coach, &athlete_id).await;
+
+    let logs = Logs::default();
+    let subscriber = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::TRACE)
+        .with_ansi(false)
+        .with_writer(logs.clone())
+        .finish();
+    let guard = tracing::subscriber::set_default(subscriber);
+    let (status, _) = app
+        .send(Method::GET, &format!("/v1/invitations/{token}"), None, None)
+        .await;
+    drop(guard);
+
+    assert_eq!(status, StatusCode::OK);
+    let logs = logs.text();
+    assert!(
+        logs.contains(r#"route="/v1/invitations/{token}""#),
+        "{logs}"
+    );
+    assert!(!logs.contains(&token), "{logs}");
 }
 
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
