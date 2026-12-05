@@ -155,7 +155,6 @@ export function DragHandle({ handle }: { handle: HandleProps }) {
 	);
 }
 
-/** Moves the block at `index` one step up or down. */
 export function MoveButtons({
 	index,
 	count,

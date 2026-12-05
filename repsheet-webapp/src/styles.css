@@ -82,8 +82,6 @@ ol {
 	list-style: none;
 }
 
-/* ---------- layout ---------- */
-
 /* The tab bar stays in the flow under a scrolling main area: iOS home-screen apps leave a fixed
    bottom bar floating above an empty band once the keyboard has closed. */
 .app {
@@ -223,8 +221,6 @@ ol {
 	overflow-wrap: anywhere;
 }
 
-/* ---------- type ---------- */
-
 .display {
 	font-family: var(--font-display);
 	font-weight: 700;
@@ -308,8 +304,6 @@ ol {
 	font-weight: 700;
 	color: var(--orange);
 }
-
-/* ---------- controls ---------- */
 
 .card {
 	background: var(--surface);
@@ -654,8 +648,6 @@ ol {
 	color: var(--muted);
 }
 
-/* ---------- lists ---------- */
-
 .list {
 	padding: 2px 14px;
 }
@@ -734,8 +726,6 @@ ol {
 	opacity: 0.5;
 }
 
-/* ---------- auth ---------- */
-
 .auth {
 	max-width: 420px;
 	margin: 0 auto;
@@ -761,8 +751,6 @@ ol {
 	line-height: 1;
 	margin-top: 6px;
 }
-
-/* ---------- home ---------- */
 
 .menu {
 	position: relative;
@@ -810,8 +798,6 @@ ol {
 	outline: 1.5px solid var(--orange);
 	color: var(--ink);
 }
-
-/* ---------- blocks ---------- */
 
 .block {
 	display: flex;
@@ -944,8 +930,6 @@ ol {
 	font-size: 13px;
 	text-align: right;
 }
-
-/* ---------- comments ---------- */
 
 .thread {
 	display: flex;
@@ -1238,8 +1222,6 @@ ol {
 	font-size: 12.5px;
 	color: var(--ink);
 }
-
-/* ---------- sheet ---------- */
 
 .sheet-layer {
 	position: fixed;
@@ -1649,8 +1631,6 @@ ol {
 	font-weight: 600;
 }
 
-/* ---------- exercise detail ---------- */
-
 .chart-card {
 	display: flex;
 	flex-direction: column;
@@ -1702,8 +1682,6 @@ ol {
 	flex-direction: column;
 	padding: 10px 12px;
 }
-
-/* ---------- tab bar ---------- */
 
 .tabbar {
 	flex: none;
@@ -1801,8 +1779,6 @@ ol {
 	display: none;
 }
 
-/* ---------- pointer devices ---------- */
-
 @media (hover: hover) {
 	.btn:hover:not(:disabled) {
 		filter: brightness(1.12);
@@ -1844,8 +1820,6 @@ ol {
 	}
 }
 
-/* ---------- tablet ---------- */
-
 @media (min-width: 600px) {
 	:root {
 		--column: 720px;
@@ -1865,8 +1839,6 @@ ol {
 		font-size: 32px;
 	}
 }
-
-/* ---------- desktop ---------- */
 
 @media (min-width: 900px) {
 	:root {
@@ -2034,7 +2006,6 @@ ol {
 		top: 24px;
 	}
 
-	/* Full-page lists become a grid of cards. */
 	.list.list-grid {
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -2075,7 +2046,6 @@ ol {
 		flex-basis: 100%;
 	}
 
-	/* Sheets open as a side panel. */
 	.sheet {
 		left: auto;
 		right: 0;
