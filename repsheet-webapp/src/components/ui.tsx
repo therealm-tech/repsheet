@@ -258,6 +258,15 @@ export function ErrorText({ children }: { children: ReactNode }) {
 	);
 }
 
+export function Loading() {
+	const { t } = useTranslation();
+	return (
+		<span className="spinner" role="status">
+			<span className="sr-only">{t("common.loading")}</span>
+		</span>
+	);
+}
+
 export function Empty({ children }: { children: ReactNode }) {
 	return <p className="empty">{children}</p>;
 }

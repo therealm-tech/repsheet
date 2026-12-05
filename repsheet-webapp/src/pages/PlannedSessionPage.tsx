@@ -7,7 +7,13 @@ import { BlockSheet, type PlanSheetMode } from "@/components/BlockSheet";
 import { lostAccess, NoLongerCoach } from "@/components/NoLongerCoach";
 import { ReorderableBlock, useDragReorder } from "@/components/Reorder";
 import { SendSessionSheet } from "@/components/SendSessionSheet";
-import { ConfirmButton, ErrorText, KindTag, Sheet } from "@/components/ui";
+import {
+	ConfirmButton,
+	ErrorText,
+	KindTag,
+	Loading,
+	Sheet,
+} from "@/components/ui";
 import { WorkoutForm } from "@/components/WorkoutForm";
 import { WorkoutReadOnly } from "@/components/WorkoutReadOnly";
 import { api, athletePerformanceQuery, keys } from "@/lib/api/endpoints";
@@ -231,7 +237,11 @@ export function PlannedSessionPage({
 		);
 	}
 	if (!session.data) {
-		return <main className="screen muted">{t("common.loading")}</main>;
+		return (
+			<main className="screen">
+				<Loading />
+			</main>
+		);
 	}
 	const s = session.data;
 	const name = athlete.data?.name ?? "";

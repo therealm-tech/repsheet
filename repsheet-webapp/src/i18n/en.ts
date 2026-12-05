@@ -8,11 +8,10 @@ export const en: Catalog = {
 		cancel: "Cancel",
 		choose: "Choose",
 		close: "Close",
-		confirmDelete: "Confirm deletion",
+		confirmDelete: "Delete",
 		edit: "Edit",
 		loading: "Loading…",
 		next: "Next",
-		ok: "OK",
 		page: "Page {{page}} / {{pages}}",
 		previous: "Previous",
 		save: "Save",
@@ -78,7 +77,7 @@ export const en: Catalog = {
 		plannedFrom: "From {{name}}, planned for {{day}}.",
 	},
 	history: {
-		empty: "Your history is empty.",
+		empty: "No sessions logged.",
 		loadFailed: "Couldn't load your history.",
 		loadMore: "Load more",
 	},
@@ -137,7 +136,6 @@ export const en: Catalog = {
 		plannedByCoach: "planned by your coach · tap a cell to adjust",
 		plannedByYou: "planned by you · tap a cell to adjust",
 		plannedLabel: "Planned block {{position}}",
-		preparing: "Preparing the block…",
 		removeExercise: "Remove {{name}}",
 		replaceExercise: "Replace {{name}}",
 		round: "Round {{round}}",
@@ -382,19 +380,18 @@ export const en: Catalog = {
 		coachEmail: "Add a coach by email",
 		coachesEmpty: "You have no coach.",
 		coachesIntro:
-			"A coach plans sessions for you and sees the workouts you log from them, plus the ones you choose to share. They get access as soon as you add them, and lose it as soon as you remove them.",
-		confirmRemove: "Confirm removal",
+			"A coach plans sessions for you and sees the sessions you log from them, plus the ones you choose to share. They get access as soon as you add them, and lose it as soon as you remove them.",
 		loadFailed: "Couldn't load your coaches.",
 		remove: "Remove",
 		removeMessage:
-			"{{name}} will no longer plan sessions for you or see your workouts. The sessions they planned stay yours.",
+			"{{name}} will no longer plan sessions for you or see your sessions. The sessions they planned stay yours.",
 		removeNamed: "Remove {{name}}",
 		since: "since {{date}}",
 		title: "My coaches",
 	},
 	athlete: {
 		backToAthletes: "Back to my athletes",
-		confirmMerge: "Confirm the merge",
+		confirmMerge: "Merge",
 		merge: "Merge the profile",
 		mergeChoose: "Choose an athlete",
 		mergeInto: "Same athlete as",
@@ -416,7 +413,7 @@ export const en: Catalog = {
 		planned: "Planned sessions",
 		plannedEmpty: "No session planned yet.",
 		shared: "Shared with you",
-		sharedEmpty: "No other workout shared.",
+		sharedEmpty: "No other session shared.",
 		sharedTag: "Shared",
 		status: {
 			logged: "✓ Logged",
@@ -479,7 +476,7 @@ export const en: Catalog = {
 		expired:
 			"This invitation link is no longer valid. Ask your coach for a new one.",
 		hello: "{{coach}} invites you to RepSheet.",
-		loginHint: "Log in: your profile will be attached to your account.",
+		loginHint: "Sign in: your profile will be attached to your account.",
 		message:
 			"{{coach}} invites you to RepSheet to follow your sessions: {{link}}",
 		sheetIntro:
@@ -500,7 +497,7 @@ export const en: Catalog = {
 	},
 	share: {
 		intro:
-			"A coach you share it with can read this workout, sets included, and comment on its exercises, but not change it.",
+			"A coach you share it with can read this session, sets included, and comment on its exercises, but not change it.",
 		shareWith: "Share with {{name}}",
 		shared: "Shared",
 		notShared: "Not shared",
@@ -596,7 +593,7 @@ export const en: Catalog = {
 		registerFailed: "Couldn't create the account, try again.",
 		roleChangeFailed: "Couldn't change the role.",
 		saveFailed: "Couldn't save.",
-		sessionExpired: "Your session has expired. Sign in again.",
+		sessionExpired: "You've been signed out. Sign in again.",
 		shareFailed: "Couldn't change the sharing.",
 		sessionNameRequired: "Give the session a name.",
 		templateNameRequired: "Give the template a name.",

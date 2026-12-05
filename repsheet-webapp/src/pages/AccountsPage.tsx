@@ -11,6 +11,7 @@ import {
 	ConfirmButton,
 	Empty,
 	ErrorText,
+	Loading,
 	RoleTag,
 	Segmented,
 } from "@/components/ui";
@@ -104,7 +105,11 @@ export function AccountsPage() {
 	});
 
 	if (me.isPending) {
-		return <main className="screen muted">{t("common.loading")}</main>;
+		return (
+			<main className="screen">
+				<Loading />
+			</main>
+		);
 	}
 	const current = me.data;
 	if (!current || !isAdmin) {

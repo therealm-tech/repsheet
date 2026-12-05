@@ -167,9 +167,7 @@ describe("exercise detail permissions", () => {
 
 		await ui.click(await screen.findByText("Supprimer l'exercice"));
 		expect(calls.some((c) => c.method === "DELETE")).toBe(false);
-		await ui.click(
-			screen.getByRole("button", { name: "Confirmer la suppression" }),
-		);
+		await ui.click(screen.getByRole("button", { name: "Supprimer" }));
 
 		expect(await screen.findByRole("alert")).toHaveTextContent(
 			"Cet exercice est utilisé dans une séance ou un modèle : il ne peut pas être supprimé.",
