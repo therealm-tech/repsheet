@@ -99,6 +99,19 @@ task test:webapp -- block-sheet
 
 A new behaviour comes with tests, and a fix with a test that fails without it.
 
+## Coverage
+
+```sh
+task coverage
+```
+
+It runs the API tests under
+[cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov), with the same PostgreSQL as
+`task test:api`, and the webapp tests under Vitest's `v8` provider. `task coverage:api` and
+`task coverage:webapp` measure one side each. The HTML reports land in `target/llvm-cov/html/` and
+`repsheet-webapp/coverage/`, and `task coverage:summary` prints the figures of the last run again.
+No threshold applies.
+
 ## Pre-commit hooks
 
 The hooks in [.pre-commit-config.yaml](.pre-commit-config.yaml) must pass before a commit is pushed.
@@ -139,13 +152,15 @@ repository, change its configuration in the same pull request and say why. CI ru
 | Workflow | Triggers on | What it does | Reproduce locally |
 | --- | --- | --- | --- |
 | [quality](.github/workflows/quality.yaml) | every PR, `main` | `pre-commit run --all-files`, API tests against PostgreSQL, webapp tests, chart tests | `task lint`, then `task test` |
+| [coverage](.github/workflows/coverage.yaml) | every PR, `main` | measures API and webapp test coverage; summary on the run's page, HTML reports as artifacts | `task coverage` |
 | [build](.github/workflows/build.yaml) | PRs and `main` touching the images' inputs, manual | builds both images on native `amd64` and `arm64` runners, Trivy-scans them, pushes only when asked | `docker build --target api .` and `--target webapp`, then `trivy image` |
 | [security](.github/workflows/security.yaml) | every PR, `main`, daily, manual | `trivy fs` on the lockfiles and secrets; daily, `trivy image` on the latest released images | `trivy fs .` |
 | [release](.github/workflows/release.yaml) | tag `v*` | checks the tag matches the committed version, publishes the images with their provenance attestation and CycloneDX SBOM, creates the GitHub release with the SBOMs attached (not for `-rc` tags) | — |
 | [chart](.github/workflows/chart.yaml) | tag `chart-*`, manual on such a tag | checks the tag matches `Chart.yaml` and, for a stable tag, the README's `helm install --version`, then pushes the chart to `oci://ghcr.io/therealm-tech/charts`; no GitHub release | `helm package charts/repsheet` |
 
 Merging requires every job of `quality` (`pre-commit`, `test (API)`, `test (webapp)`,
-`test (chart)`) and the `filesystem` job of `security`; `build` is path-filtered and informational.
+`test (chart)`) and the `filesystem` job of `security`; `build` is path-filtered and informational,
+and `coverage` only reports.
 CodeQL runs from the repository's default setup, with no workflow file and no local equivalent, and
 is not required. Publishing uses the workflow's own `GITHUB_TOKEN` (`packages: write` on the
 `release` and `chart` workflows only, plus `id-token: write`, `attestations: write` and

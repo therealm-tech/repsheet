@@ -58,6 +58,32 @@ tasks:
     cmds:
       - untt --strict {{.CLI_ARGS}} charts/repsheet
 
+  coverage:
+    desc: Run the API and webapp tests and measure their coverage
+    cmds:
+      - task: coverage:api
+      - task: coverage:webapp
+
+  coverage:api:
+    desc: Measure the API test coverage against the Compose PostgreSQL
+    cmds:
+      - cargo llvm-cov --workspace --all-targets --locked {{.CLI_ARGS}}
+      - cargo llvm-cov report --html
+
+  coverage:webapp:
+    desc: Measure the webapp test coverage
+    deps:
+      - webapp:deps
+    dir: repsheet-webapp
+    cmds:
+      - npx vitest run --coverage {{.CLI_ARGS}}
+
+  coverage:summary:
+    desc: Print the summary of the last coverage run
+    cmds:
+      - cargo llvm-cov report
+      - cat repsheet-webapp/coverage/summary.txt
+
   release:
     desc: Cut a release with scripts/release.sh (task release -- [--chart] VERSION)
     cmds:
