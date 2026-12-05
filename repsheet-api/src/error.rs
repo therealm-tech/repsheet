@@ -6,7 +6,7 @@ use axum::{
 };
 use schemars::JsonSchema;
 use serde::Serialize;
-use validator::{ValidationErrors, ValidationErrorsKind};
+use validator::{ValidationError, ValidationErrors, ValidationErrorsKind};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FieldError {
@@ -263,6 +263,21 @@ impl From<ValidationErrors> for AppError {
     }
 }
 
+const FIELD_PARAM: &str = "field";
+
+/// A struct-level (`schema`) error about one of the struct's fields, which
+/// `validator` cannot file under that field itself: the response names the
+/// field rather than the struct.
+pub fn schema_field_error(
+    field: &'static str,
+    code: &'static str,
+    message: String,
+) -> ValidationError {
+    let mut error = ValidationError::new(code).with_message(message.into());
+    error.add_param(FIELD_PARAM.into(), &field);
+    error
+}
+
 fn flatten(errors: &ValidationErrors, prefix: &str, out: &mut Vec<FieldError>) {
     for (field, kind) in errors.errors() {
         // `validator` files a struct-level (`schema`) error under `__all__`:
@@ -279,7 +294,12 @@ fn flatten(errors: &ValidationErrors, prefix: &str, out: &mut Vec<FieldError>) {
                     .message
                     .as_ref()
                     .map_or_else(|| e.code.to_string(), ToString::to_string);
-                FieldError::new(path.clone(), message)
+                let path = match e.params.get(FIELD_PARAM).and_then(|f| f.as_str()) {
+                    Some(field) if prefix.is_empty() => camel_case(field),
+                    Some(field) => format!("{prefix}.{}", camel_case(field)),
+                    None => path.clone(),
+                };
+                FieldError::new(path, message)
             })),
             ValidationErrorsKind::Struct(nested) => flatten(nested, &path, out),
             ValidationErrorsKind::List(items) => {
@@ -357,6 +377,56 @@ mod tests {
         fields.sort_by(|a, b| a.field.cmp(&b.field));
         let paths: Vec<_> = fields.iter().map(|f| f.field.as_str()).collect();
         assert_eq!(paths, vec!["blocks[1].restSeconds", "name"]);
+    }
+
+    #[derive(Validate)]
+    #[validate(schema(function = rest_needs_sets))]
+    struct Block {
+        sets: u8,
+        rest_seconds: Option<i32>,
+    }
+
+    fn rest_needs_sets(block: &Block) -> Result<(), ValidationError> {
+        if block.sets == 0 && block.rest_seconds.is_some() {
+            return Err(schema_field_error(
+                "rest_seconds",
+                "no_sets",
+                "requires a set".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    #[derive(Validate)]
+    struct Session {
+        #[validate(nested)]
+        blocks: Vec<Block>,
+    }
+
+    #[test]
+    fn schema_errors_land_on_the_field_they_name() {
+        let block = || Block {
+            sets: 0,
+            rest_seconds: Some(30),
+        };
+        let AppError::Validation(fields) = AppError::from(block().validate().unwrap_err()) else {
+            panic!("expected a validation error");
+        };
+        assert_eq!(
+            fields,
+            vec![FieldError::new("restSeconds", "requires a set")]
+        );
+
+        let session = Session {
+            blocks: vec![block()],
+        };
+        let AppError::Validation(fields) = AppError::from(session.validate().unwrap_err()) else {
+            panic!("expected a validation error");
+        };
+        assert_eq!(
+            fields,
+            vec![FieldError::new("blocks[0].restSeconds", "requires a set")]
+        );
     }
 
     #[test]

@@ -15,7 +15,7 @@ use crate::{
         coaching::{Coached, require_coach},
         exercises::{EquipmentDto, GripDto, ModeDto},
         extract::{Created, PathParams, ValidJson, ValidQuery, not_blank, trimmed},
-        pagination::{MAX_PER_PAGE, PageQuery, PageResponse},
+        pagination::{PageQuery, PageResponse},
         templates::TemplateBlockResponse,
         users::{AuthorResponse, author},
         workouts::{
@@ -267,12 +267,6 @@ impl PlannedSessionResponse {
 pub struct ListPlannedSessionsQuery {
     /// An athlete who has the caller as a coach; the caller when omitted.
     pub athlete_id: Option<Uuid>,
-    /// 1-based page number (default 1)
-    #[validate(range(min = 1))]
-    pub page: Option<u32>,
-    /// Items per page (default 50, at most 100)
-    #[validate(range(min = 1, max = MAX_PER_PAGE))]
-    pub per_page: Option<u32>,
 }
 
 #[derive(Deserialize, JsonSchema, Validate)]
@@ -381,6 +375,7 @@ async fn list(
     State(state): State<AppState>,
     user: AuthUser,
     ValidQuery(query): ValidQuery<ListPlannedSessionsQuery>,
+    ValidQuery(paging): ValidQuery<PageQuery>,
 ) -> AppResult<Json<PageResponse<PlannedSessionSummaryResponse>>> {
     let mut conn = state.pool.acquire().await?;
     let (athlete_id, author_id) = match query.athlete_id {
@@ -389,10 +384,6 @@ async fn list(
             (athlete_id, Some(user.id))
         }
         None => (user.id, None),
-    };
-    let paging = PageQuery {
-        page: query.page,
-        per_page: query.per_page,
     };
     let rows = db::planned_sessions::list(
         &mut *conn,

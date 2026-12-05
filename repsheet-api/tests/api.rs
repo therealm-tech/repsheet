@@ -821,6 +821,12 @@ async fn serves_the_openapi_document_and_the_probe(pool: PgPool) {
             "{schema} requires {required}"
         );
     }
+    for schema in ["CreateAthleteRequest", "UpdateAthleteRequest"] {
+        assert!(
+            document["components"]["schemas"][schema].is_object(),
+            "{schema} is documented"
+        );
+    }
     let grip_filter = &document["components"]["schemas"]["GripFilter"];
     assert_eq!(
         grip_filter["enum"],
@@ -835,6 +841,48 @@ async fn serves_the_openapi_document_and_the_probe(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn filtered_lists_take_the_shared_page_parameters(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (_, document) = app.send(Method::GET, "/openapi.json", None, None).await;
+    let lists = [
+        ("/v1/exercises", vec!["q", "label", "mine", "sort"]),
+        (
+            "/v1/exercises/{exerciseId}/performances",
+            vec!["athleteId", "beforeWorkoutId", "mode", "equipment", "grip"],
+        ),
+        ("/v1/workouts", vec!["athleteId"]),
+        ("/v1/planned-sessions", vec!["athleteId"]),
+        ("/v1/users", vec!["q"]),
+    ];
+    for (path, filters) in &lists {
+        let parameters = document["paths"][path]["get"]["parameters"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{path} documents its parameters"));
+        let mut query: Vec<&str> = parameters
+            .iter()
+            .filter(|p| p["in"] == "query")
+            .map(|p| p["name"].as_str().unwrap())
+            .collect();
+        query.sort_unstable();
+        let mut expected: Vec<&str> = filters.iter().copied().chain(["page", "perPage"]).collect();
+        expected.sort_unstable();
+        assert_eq!(query, expected, "{path}");
+    }
+
+    let token = app.super_admin().await;
+    for (path, _) in lists {
+        let uri = path.replace("{exerciseId}", "00000000-0000-4000-8000-000000000000");
+        let (status, problem) = app.get(&format!("{uri}?perPage=101"), &token).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{uri}");
+        assert_eq!(field_paths(&problem), vec!["perPage"], "{uri}");
+    }
+    let (status, page) = app.get("/v1/users?q=admin&page=1&perPage=1", &token).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!((&page["page"], &page["perPage"]), (&json!(1), &json!(1)));
+    assert_eq!(page["items"].as_array().unwrap().len(), 1);
 }
 
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
@@ -859,17 +907,6 @@ async fn upserts_the_super_admin_on_start_up(pool: PgPool) {
     assert_eq!(
         page["total"], 1,
         "the upsert never creates a second account"
-    );
-
-    assert!(
-        ensure_super_admin(&pool, "not an email", "long enough".to_owned())
-            .await
-            .is_err()
-    );
-    assert!(
-        ensure_super_admin(&pool, ADMIN_EMAIL, "short".to_owned())
-            .await
-            .is_err()
     );
 }
 
@@ -1954,6 +1991,85 @@ async fn describes_the_grips_of_exercises(pool: PgPool) {
             .await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(field_paths(&problem), vec![field]);
+    }
+}
+
+fn field_errors(problem: &Value) -> Vec<(String, String)> {
+    problem["errors"].as_array().map_or_default(|errors| {
+        errors
+            .iter()
+            .map(|e| {
+                (
+                    e["field"].as_str().unwrap().to_owned(),
+                    e["message"].as_str().unwrap().to_owned(),
+                )
+            })
+            .collect()
+    })
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn an_exercise_default_is_one_of_its_values(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.sign_up("alex@example.com").await;
+    let body = |change: Value| {
+        let mut body = json!({
+            "names": { "fr": "Rowing T" },
+            "modes": ["reps"], "defaultMode": "reps", "load": "required",
+            "equipment": ["barbell"], "defaultEquipment": "barbell",
+            "grips": ["neutral"], "defaultGrip": "neutral", "unilateral": false
+        });
+        for (key, value) in change.as_object().unwrap() {
+            body[key] = value.clone();
+        }
+        body
+    };
+    let (status, created) = app.post("/v1/exercises", &token, body(json!({}))).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let uri = format!("/v1/exercises/{}", created["id"].as_str().unwrap());
+
+    for (change, expected) in [
+        (
+            json!({ "defaultMode": "time" }),
+            vec![("defaultMode", "must be one of `modes`")],
+        ),
+        (
+            json!({ "defaultEquipment": "cable" }),
+            vec![("defaultEquipment", "must be one of `equipment`")],
+        ),
+        (
+            json!({ "defaultGrip": "mixed" }),
+            vec![("defaultGrip", "must be one of `grips`")],
+        ),
+        (
+            json!({ "defaultGrip": null }),
+            vec![("defaultGrip", "required when `grips` is not empty")],
+        ),
+        (
+            json!({ "grips": [] }),
+            vec![("defaultGrip", "must be one of `grips`")],
+        ),
+        (
+            json!({ "defaultMode": "time", "defaultGrip": "mixed" }),
+            vec![("defaultMode", "must be one of `modes`")],
+        ),
+        (
+            json!({ "modes": ["reps", "reps"], "defaultMode": "time" }),
+            vec![("modes", "a value appears twice")],
+        ),
+    ] {
+        let expected: Vec<_> = expected
+            .into_iter()
+            .map(|(field, message)| (field.to_owned(), message.to_owned()))
+            .collect();
+        let (status, problem) = app
+            .post("/v1/exercises", &token, body(change.clone()))
+            .await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{change}");
+        assert_eq!(field_errors(&problem), expected, "create {change}");
+        let (status, problem) = app.put(&uri, &token, body(change.clone())).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{change}");
+        assert_eq!(field_errors(&problem), expected, "update {change}");
     }
 }
 

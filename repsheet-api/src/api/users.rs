@@ -14,7 +14,7 @@ use crate::{
         AppState, authenticated,
         extract::{Created, PathParams, ValidJson, ValidQuery, not_blank},
         invitations::take_for_sign_up,
-        pagination::{MAX_PER_PAGE, PageQuery, PageResponse},
+        pagination::{PageQuery, PageResponse},
         search::search_text,
     },
     auth::{self, AuthUser},
@@ -216,12 +216,6 @@ pub struct ListUsersQuery {
     /// Search in the name (case- and accent-insensitive) and the email
     #[validate(length(max = 100))]
     pub q: Option<String>,
-    /// 1-based page number (default 1)
-    #[validate(range(min = 1))]
-    pub page: Option<u32>,
-    /// Items per page (default 50, at most 100)
-    #[validate(range(min = 1, max = MAX_PER_PAGE))]
-    pub per_page: Option<u32>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -339,12 +333,9 @@ async fn list(
     State(state): State<AppState>,
     user: AuthUser,
     ValidQuery(query): ValidQuery<ListUsersQuery>,
+    ValidQuery(paging): ValidQuery<PageQuery>,
 ) -> AppResult<Json<PageResponse<UserResponse>>> {
     user.require_super_admin()?;
-    let paging = PageQuery {
-        page: query.page,
-        per_page: query.per_page,
-    };
     let search = search_text(query.q.as_deref());
     let rows = db::users::list(
         &state.pool,
