@@ -897,6 +897,12 @@ async fn serves_the_openapi_document_and_the_probe(pool: PgPool) {
             "{schema} requires {required}"
         );
     }
+    for schema in ["CreateAthleteRequest", "UpdateAthleteRequest"] {
+        assert!(
+            document["components"]["schemas"][schema].is_object(),
+            "{schema} is documented"
+        );
+    }
     let grip_filter = &document["components"]["schemas"]["GripFilter"];
     assert_eq!(
         grip_filter["enum"],
