@@ -1,8 +1,12 @@
 # Builds the two images RepSheet ships: `api`, the Rust server, and `webapp`,
 # the static front end served by nginx, which also proxies /api/ to the server.
 
+# renovate: datasource=crate depName=cargo-chef
+ARG CARGO_CHEF_VERSION=0.1.78
+
 FROM rust:1.100.1-alpine3.24@sha256:18f976945a72e7862f00f6aa3b3c96e4abb0db4316dbb098498b0eb1b936c915 AS chef
-RUN cargo install cargo-chef@0.1.78 --locked
+ARG CARGO_CHEF_VERSION
+RUN cargo install cargo-chef --locked --version "${CARGO_CHEF_VERSION}"
 WORKDIR /usr/local/src/repsheet
 
 FROM chef AS planner
@@ -37,16 +41,21 @@ ENTRYPOINT ["/usr/local/bin/repsheet-api"]
 CMD ["serve"]
 
 FROM nginx:1.31.10-alpine3.24@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS webapp
-# The base ships busybox, openssl, libxml2 and libxslt revisions with HIGH CVEs that fail the
-# Trivy image scan; these upgrades pull in the fixed ones. Drop each pin once the base ships that
-# revision: Alpine keeps only the latest one, so a pin breaks the build when a newer one is out.
+# The base ships busybox, openssl and libxml2 revisions with HIGH CVEs that fail the Trivy image
+# scan; these upgrades pull in the fixed ones. Alpine keeps only the latest revision, so a stale pin
+# breaks the build: Renovate moves each one, and the repology repo must follow the base's Alpine release.
 RUN apk add --no-cache \
+        # renovate: datasource=repology depName=alpine_3_24/busybox versioning=loose
         busybox=1.37.0-r32 \
+        # renovate: datasource=repology depName=alpine_3_24/busybox-binsh versioning=loose
         busybox-binsh=1.37.0-r32 \
+        # renovate: datasource=repology depName=alpine_3_24/libcrypto3 versioning=loose
         libcrypto3=3.5.10-r0 \
+        # renovate: datasource=repology depName=alpine_3_24/libssl3 versioning=loose
         libssl3=3.5.10-r0 \
+        # renovate: datasource=repology depName=alpine_3_24/libxml2 versioning=loose
         libxml2=2.13.9-r5 \
-        libxslt=1.1.43-r4 \
+        # renovate: datasource=repology depName=alpine_3_24/ssl_client versioning=loose
         ssl_client=1.37.0-r32 \
     && addgroup -g 65532 -S repsheet \
     && adduser -u 65532 -S -D -H -h /nonexistent -s /sbin/nologin -G repsheet repsheet \

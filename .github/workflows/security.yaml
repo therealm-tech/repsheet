@@ -17,7 +17,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TRIVY_VERSION: v0.76.1
+  # renovate: datasource=github-releases depName=aquasecurity/trivy
+  TRIVY_VERSION: v0.77.0
 
 jobs:
   filesystem:
