@@ -14,5 +14,10 @@ repsheet-webapp/dist/
 .env
 .env.*
 
+# mise and Task
+mise.local.toml
+mise.local.lock
+.task/
+
 # OS
 .DS_Store

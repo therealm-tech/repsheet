@@ -11,63 +11,37 @@ webapp in [repsheet-webapp/](repsheet-webapp/), plus the Helm chart that deploys
 [charts/repsheet/](charts/repsheet/). See [README.md](README.md#getting-started) for running the
 whole stack with Docker.
 
-Tooling:
+[mise](https://mise.jdx.dev) installs every tool at the version pinned in [mise.toml](mise.toml):
+the Rust toolchain, Node.js, [Task](https://taskfile.dev), pre-commit, and the binaries the hooks,
+the tests and the release script call. Install mise from its
+[getting-started page](https://mise.jdx.dev/getting-started.html) and activate it in your shell. You
+also need Git, and Docker with Compose v2 for PostgreSQL.
 
-- **Rust** through [rustup](https://rustup.rs): the toolchain and its components are pinned in
-  [rust-toolchain.toml](rust-toolchain.toml) and installed on first use.
-- **Node.js** at the version in [repsheet-webapp/.nvmrc](repsheet-webapp/.nvmrc), with npm.
-- **Docker** with Compose v2, for PostgreSQL.
-- **pre-commit**, plus the binaries its local hooks call: `hadolint`, `trivy`, `shellcheck`,
-  `helm` 4 and `helm-docs`.
-- **helm-unittest**, the Helm plugin that runs the chart tests, at the version pinned in
-  [quality.yaml](.github/workflows/quality.yaml).
-- **cargo-edit** (`cargo set-version`), to cut releases.
+From a fresh clone:
 
 ```sh
-uv tool install pre-commit
+mise trust
 ```
 
 ```sh
-cargo install cargo-edit
-```
-
-**macOS**
-
-```sh
-brew install hadolint trivy shellcheck helm helm-docs
-```
-
-**Linux**: install [hadolint](https://github.com/hadolint/hadolint#install),
-[Trivy](https://trivy.dev/latest/getting-started/installation/),
-[ShellCheck](https://github.com/koalaman/shellcheck#installing),
-[Helm](https://helm.sh/docs/intro/install/) and
-[helm-docs](https://github.com/norwoodj/helm-docs#installation) from their upstream instructions.
-
-Helm 4 installs a plugin only once its signature checks out, against the key helm-unittest
-publishes with each release. The commands use 1.2.1: follow `HELM_UNITTEST_VERSION` in
-[quality.yaml](.github/workflows/quality.yaml) if it differs.
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/helm-unittest/helm-unittest/v1.2.1/public-key.asc | gpg --import
+mise install
 ```
 
 ```sh
-gpg --export > ~/.gnupg/helm-unittest.gpg
+task setup
 ```
+
+`task setup` installs the webapp dependencies and the git hooks. With mise activated, entering the
+repository runs it again, so a pull that changes the lockfile or the hooks needs no manual step.
+`task --list` shows every task.
+
+The setup works when the hooks pass on the whole repository:
 
 ```sh
-helm plugin install https://github.com/helm-unittest/helm-unittest/releases/download/v1.2.1/unittest-1.2.1.tgz --keyring ~/.gnupg/helm-unittest.gpg
+task lint
 ```
 
-Then, from a fresh clone:
-
-```sh
-pre-commit install
-```
-
-```sh
-npm ci --prefix repsheet-webapp
-```
+Then start PostgreSQL:
 
 ```sh
 docker compose up -d postgres
@@ -97,25 +71,18 @@ The API tests need the Compose PostgreSQL running (`docker compose up -d postgre
 integration test gets a fresh database through `#[sqlx::test]`.
 
 ```sh
-cargo test
+task test
+```
+
+`task test:api`, `task test:webapp` and `task test:chart` run one suite each, and pass what follows
+`--` to the test runner:
+
+```sh
+task test:api -- --test api logs_blocks_in_a_workout
 ```
 
 ```sh
-npm test --prefix repsheet-webapp
-```
-
-```sh
-helm unittest --strict charts/repsheet
-```
-
-A subset:
-
-```sh
-cargo test --test api logs_blocks_in_a_workout
-```
-
-```sh
-npm test --prefix repsheet-webapp -- block-sheet
+task test:webapp -- block-sheet
 ```
 
 - **API unit tests** live next to the code (`#[cfg(test)]` modules) and need nothing.
@@ -127,7 +94,7 @@ npm test --prefix repsheet-webapp -- block-sheet
   rendered from the logo and the service worker's routing rules.
 - **Chart tests** (helm-unittest) live in [charts/repsheet/tests/](charts/repsheet/tests/) and
   render the chart with no cluster. One suite runs on its own with
-  `helm unittest --strict --file 'tests/ingress_test.yaml' charts/repsheet`.
+  `task test:chart -- --file 'tests/ingress_test.yaml'`.
 
 A new behaviour comes with tests, and a fix with a test that fails without it.
 
@@ -136,7 +103,7 @@ A new behaviour comes with tests, and a fix with a test that fails without it.
 The hooks in [.pre-commit-config.yaml](.pre-commit-config.yaml) must pass before a commit is pushed.
 
 ```sh
-pre-commit run --all-files
+task lint
 ```
 
 ```sh
@@ -151,6 +118,8 @@ pre-commit run cargo-clippy --all-files
 | `yamllint` | YAML style ([.yamllint.yaml](.yamllint.yaml)) | block style, no `---` |
 | `hadolint`, `trivy-dockerfile` | the [Dockerfile](Dockerfile) | fix the finding |
 | `actionlint` | GitHub workflows | fix the workflow |
+| `check-taskfile` | [Taskfile.yml](Taskfile.yml) matches Task's schema | fix the task |
+| `mise-fmt` | [mise.toml](mise.toml) formatting | fixes itself; re-stage |
 | `sqlfluff-lint` | migrations and queries ([.sqlfluff](.sqlfluff)) | `sqlfluff fix <file>` |
 | `shellcheck` | shell scripts | fix the finding |
 | `helm-docs` | the chart [README](charts/repsheet/README.md) matches `values.yaml` and [README.md.gotmpl](charts/repsheet/README.md.gotmpl) | regenerates itself; re-stage. Document every value with a `# --` comment |
@@ -168,7 +137,7 @@ repository, change its configuration in the same pull request and say why. CI ru
 
 | Workflow | Triggers on | What it does | Reproduce locally |
 | --- | --- | --- | --- |
-| [quality](.github/workflows/quality.yaml) | every PR, `main` | `pre-commit run --all-files`, API tests against PostgreSQL, webapp tests, chart tests | `pre-commit run --all-files`, then the test commands above |
+| [quality](.github/workflows/quality.yaml) | every PR, `main` | `pre-commit run --all-files`, API tests against PostgreSQL, webapp tests, chart tests | `task lint`, then `task test` |
 | [build](.github/workflows/build.yaml) | PRs and `main` touching the images' inputs, manual | builds both images on native `amd64` and `arm64` runners, Trivy-scans them, pushes only when asked | `docker build --target api .` and `--target webapp`, then `trivy image` |
 | [security](.github/workflows/security.yaml) | every PR, `main`, daily, manual | `trivy fs` on the lockfiles and secrets; daily, `trivy image` on the latest released images | `trivy fs .` |
 | [release](.github/workflows/release.yaml) | tag `v*` | checks the tag matches the committed version, publishes the images, creates the GitHub release (not for `-rc` tags) | — |
@@ -189,12 +158,12 @@ GitHub Actions ([.github/dependabot.yaml](.github/dependabot.yaml)).
 
 ## Releasing
 
-Releases are cut from an up-to-date `main` with [scripts/release.sh](scripts/release.sh), the only
-supported way: it bumps the Cargo workspace and the webapp, commits, tags `vX.Y.Z`, then asks before
-pushing.
+Releases are cut from an up-to-date `main` with `task release`, which runs
+[scripts/release.sh](scripts/release.sh), the only supported way: it bumps the Cargo workspace and
+the webapp, commits, tags `vX.Y.Z`, then asks before pushing.
 
 ```sh
-scripts/release.sh 0.2.0
+task release -- 0.2.0
 ```
 
 Pushing the tag runs the `release` workflow, which publishes the images and the GitHub release.
@@ -202,11 +171,11 @@ Pushing the tag runs the `release` workflow, which publishes the images and the 
 The Helm chart has its own version and its own `chart-X.Y.Z` tags, cut with the same script:
 
 ```sh
-scripts/release.sh --chart 0.2.0
+task release -- --chart 0.2.0
 ```
 
 It sets the chart's `version`, and its `appVersion` to the latest stable `vX.Y.Z` tag
 (`--app-version` picks another released one), regenerates the chart README, updates the
 `helm install --version` of the root README for a stable release, commits, tags `chart-X.Y.Z`, then
-asks before pushing. A chart release needs `helm-docs`. Pushing the tag runs the `chart` workflow,
-which publishes the chart; the application's images are released separately, from `vX.Y.Z` tags.
+asks before pushing. Pushing the tag runs the `chart` workflow, which publishes the chart; the
+application's images are released separately, from `vX.Y.Z` tags.
