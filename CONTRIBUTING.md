@@ -131,8 +131,9 @@ pre-commit run cargo-clippy --all-files
 | `check-added-large-files`, `check-merge-conflict`, `detect-private-key` | accidental content | remove it |
 | `yamllint` | YAML style ([.yamllint.yaml](.yamllint.yaml)) | block style, no `---` |
 | `hadolint`, `trivy-dockerfile` | the [Dockerfile](Dockerfile) | fix the finding |
-| `zizmor` | GitHub workflows, pre-commit and Dependabot configuration: schema and security | fix the finding |
+| `zizmor` | GitHub workflows and pre-commit configuration: schema and security | fix the finding |
 | `check-taskfile` | [Taskfile.yml](Taskfile.yml) matches Task's schema | fix the task |
+| `renovate-config-validator` | [renovate.json](renovate.json) is valid and uses no deprecated option | fix the key it names; `renovate-config-validator --migrate` rewrites a renamed one |
 | `mise-fmt` | [mise.toml](mise.toml) formatting | fixes itself; re-stage |
 | `sqlfluff-lint` | migrations and queries ([.sqlfluff](.sqlfluff)) | `sqlfluff fix <file>` |
 | `shellcheck` | shell scripts | fix the finding |
@@ -158,6 +159,7 @@ repository, change its configuration in the same pull request and say why. CI ru
 | [scorecard](.github/workflows/scorecard.yaml) | `main`, weekly, branch protection changes | publishes the [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/therealm-tech/repsheet) results and uploads them to code scanning; never on a PR | — |
 | [release](.github/workflows/release.yaml) | tag `v*` | checks the tag matches the committed version, publishes the images with their provenance attestation and CycloneDX SBOM, creates the GitHub release with the SBOMs attached (not for `-rc` tags) | — |
 | [chart](.github/workflows/chart.yaml) | tag `chart-*`, manual on such a tag | checks the tag matches `Chart.yaml` and, for a stable tag, the README's `helm install --version`, then pushes the chart to `oci://ghcr.io/therealm-tech/charts`; no GitHub release | `helm package charts/repsheet` |
+| [renovate](.github/workflows/renovate.yaml) | daily, manual | runs Renovate, which opens the dependency update PRs; manual runs take a `dryRun` and a `logLevel` input | `npx --package renovate -- renovate --platform=local --dry-run=lookup` |
 
 Merging requires every job of `quality` (`pre-commit`, `test (API)`, `test (webapp)`,
 `test (chart)`) and the `filesystem` job of `security`; `build` is path-filtered and informational,
@@ -165,9 +167,13 @@ and `coverage` only reports.
 CodeQL runs from the repository's default setup, with no workflow file and no local equivalent, and
 is not required. Publishing uses the workflow's own `GITHUB_TOKEN` (`packages: write` on the
 `release` and `chart` workflows only, plus `id-token: write`, `attestations: write` and
-`artifact-metadata: write` on the job that attests the images), so no secret has to be configured.
-Dependabot opens weekly updates for Cargo, npm, Docker images and GitHub Actions
-([.github/dependabot.yaml](.github/dependabot.yaml)).
+`artifact-metadata: write` on the job that attests the images). The `renovate` workflow needs the
+`RENOVATE_TOKEN` secret: a pull request opened with `GITHUB_TOKEN` would trigger no CI.
+
+[renovate.json](renovate.json) covers Cargo, npm, the Dockerfile and Compose images, GitHub
+Actions, the pre-commit hooks and [mise.toml](mise.toml). A version no manager knows about takes a
+`# renovate: datasource=<datasource> depName=<name>` comment on the line above it, as in the
+[Dockerfile](Dockerfile); check that a dry run lists it under `packageFiles with updates`.
 
 Only runs on `main` save the build caches (Docker layers, Rust `target/`), and a run that publishes
 restores none: a poisoned cache entry cannot reach a released artefact.

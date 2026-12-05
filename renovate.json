@@ -1,0 +1,170 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "timezone": "Europe/Paris",
+  "dependencyDashboard": { "enabled": false },
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 0,
+  "rangeStrategy": "pin",
+  "semanticCommits": "disabled",
+  "addLabels": ["renovate", "dependencies"],
+  "vulnerabilityAlerts": { "labels": ["security"] },
+  "group": { "commitMessageTopic": "the {{{groupName}}} group" },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["on monday"],
+    "additionalBranchPrefix": "{{manager}}-",
+    "commitMessageAction": "refresh",
+    "commitMessageTopic": "the lockfile",
+    "commitMessageExtra": ""
+  },
+  "pre-commit": { "enabled": true },
+  "customManagers": [
+    {
+      "description": "Versions annotated with a `# renovate:` comment on the line above, e.g. `# renovate: datasource=crate depName=cargo-chef` then `ARG CARGO_CHEF_VERSION=0.1.78` or `busybox=1.37.0-r32 \\` in the Dockerfile, and `# renovate: datasource=github-releases depName=aquasecurity/trivy` then `TRIVY_VERSION: v0.77.0` in a workflow",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Dockerfile$/", "/^\\.github/workflows/[^/]+\\.ya?ml$/"],
+      "matchStrings": [
+        "#\\s*renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?\\s*\\n\\s*(?:ARG\\s+)?[\\w.+-]+(?:=|:\\s+)(?<currentValue>[^\\s\\\\]+)"
+      ],
+      "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Lowercase `<area>: bump <dependency> to <version>` subjects, as in the rest of the log",
+      "matchPackageNames": ["*"],
+      "matchUpdateTypes": ["major", "minor", "patch", "digest"],
+      "commitMessageAction": "bump",
+      "commitMessageTopic": "{{depName}}",
+      "commitMessageExtra": "to {{#if isPinDigest}}{{{newDigestShort}}}{{else}}{{#if newValue}}{{{newValue}}}{{else}}{{{newDigestShort}}}{{/if}}{{/if}}"
+    },
+    {
+      "description": "Lowercase pin subjects, e.g. `webapp: pin dependencies`",
+      "matchUpdateTypes": ["pin"],
+      "commitMessageAction": "pin"
+    },
+    {
+      "description": "Rust API dependencies",
+      "matchManagers": ["cargo"],
+      "commitMessagePrefix": "api:"
+    },
+    {
+      "description": "Webapp dependencies",
+      "matchManagers": ["npm"],
+      "commitMessagePrefix": "webapp:"
+    },
+    {
+      "description": "Images, and the tools and packages the Dockerfile pins",
+      "matchManagers": ["dockerfile", "docker-compose", "custom.regex"],
+      "commitMessagePrefix": "docker:"
+    },
+    {
+      "description": "Workflow actions, pre-commit hooks and the dev tools in mise.toml",
+      "matchManagers": ["github-actions", "pre-commit", "mise"],
+      "commitMessagePrefix": "ci:"
+    },
+    {
+      "description": "Cargo.lock already pins the built versions; an `=` requirement in Cargo.toml makes cargo fail to resolve as soon as another crate needs a newer compatible release",
+      "matchManagers": ["cargo"],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "Cargo minor and patch bumps land as one PR; each major gets its own",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "cargo"
+    },
+    {
+      "description": "npm minor and patch bumps land as one PR; each major gets its own",
+      "matchManagers": ["npm"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "npm"
+    },
+    {
+      "description": "GitHub Actions minor and patch bumps land as one PR; each major gets its own",
+      "matchManagers": ["github-actions"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "pre-commit hook minor and patch bumps land as one PR; each major gets its own",
+      "matchManagers": ["pre-commit"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "pre-commit hooks"
+    },
+    {
+      "description": "mise.toml minor and patch bumps land as one PR; each major gets its own",
+      "matchManagers": ["mise"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "dev tools"
+    },
+    {
+      "description": "aide is built against one axum and one schemars: bumped apart, the API stops compiling",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["aide", "axum", "schemars"],
+      "groupName": "aide"
+    },
+    {
+      "description": "The TanStack router and query client each ship lockstep packages",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@tanstack/**"],
+      "groupName": "tanstack"
+    },
+    {
+      "description": "react, react-dom and their types move together",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
+      "groupName": "react"
+    },
+    {
+      "description": "react-i18next requires a matching i18next major as a peer dependency: bumped one at a time, each PR fails to install",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["i18next", "react-i18next"],
+      "groupName": "i18next"
+    },
+    {
+      "description": "The Alpine packages pinned in the webapp image move together: busybox, busybox-binsh and ssl_client, then libcrypto3 and libssl3, are built from one source package each",
+      "matchDatasources": ["repology"],
+      "groupName": "webapp image packages"
+    },
+    {
+      "description": "mise.toml and the Dockerfile's builder image stay on one Rust",
+      "matchDepNames": ["rust"],
+      "groupName": "rust",
+      "commitMessagePrefix": "docker:"
+    },
+    {
+      "description": "mise.toml and the Dockerfile's builder image stay on one Node.js",
+      "matchDepNames": ["node"],
+      "groupName": "node",
+      "commitMessagePrefix": "docker:"
+    },
+    {
+      "description": "mise bumps rust and node only to a version the official image ships",
+      "matchManagers": ["mise"],
+      "matchDepNames": ["rust", "node"],
+      "overrideDatasource": "docker",
+      "overridePackageName": "{{depName}}",
+      "versioning": "docker"
+    },
+    {
+      "description": "The Compose database and the CI services stay on one PostgreSQL",
+      "matchDepNames": ["postgres"],
+      "groupName": "postgres",
+      "commitMessagePrefix": "docker:"
+    },
+    {
+      "description": "mise.toml and the workflows' Trivy scans stay on one Trivy",
+      "matchDepNames": ["trivy", "aquasecurity/trivy"],
+      "groupName": "trivy",
+      "commitMessagePrefix": "ci:"
+    },
+    {
+      "description": "The Renovate run and its config validator hook stay on one release",
+      "matchDepNames": ["ghcr.io/renovatebot/renovate", "renovatebot/pre-commit-hooks"],
+      "groupName": "renovate",
+      "commitMessagePrefix": "ci:"
+    }
+  ]
+}
