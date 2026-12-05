@@ -4,6 +4,8 @@
 
 # RepSheet
 
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/therealm-tech/repsheet/badge)](https://scorecard.dev/viewer/?uri=github.com/therealm-tech/repsheet)
+
 A web app to log strength-training workouts set by set, from your phone, once the session is over.
 
 ## Description

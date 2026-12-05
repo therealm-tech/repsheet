@@ -155,6 +155,7 @@ repository, change its configuration in the same pull request and say why. CI ru
 | [coverage](.github/workflows/coverage.yaml) | every PR, `main` | measures API and webapp test coverage; summary on the run's page, HTML reports as artifacts | `task coverage` |
 | [build](.github/workflows/build.yaml) | PRs and `main` touching the images' inputs, manual | builds both images on native `amd64` and `arm64` runners, Trivy-scans them, pushes only when asked | `docker build --target api .` and `--target webapp`, then `trivy image` |
 | [security](.github/workflows/security.yaml) | every PR, `main`, daily, manual | `trivy fs` on the lockfiles and secrets; daily, `trivy image` on the latest released images | `trivy fs .` |
+| [scorecard](.github/workflows/scorecard.yaml) | `main`, weekly, branch protection changes | publishes the [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/therealm-tech/repsheet) results and uploads them to code scanning; never on a PR | — |
 | [release](.github/workflows/release.yaml) | tag `v*` | checks the tag matches the committed version, publishes the images with their provenance attestation and CycloneDX SBOM, creates the GitHub release with the SBOMs attached (not for `-rc` tags) | — |
 | [chart](.github/workflows/chart.yaml) | tag `chart-*`, manual on such a tag | checks the tag matches `Chart.yaml` and, for a stable tag, the README's `helm install --version`, then pushes the chart to `oci://ghcr.io/therealm-tech/charts`; no GitHub release | `helm package charts/repsheet` |
 
@@ -170,6 +171,10 @@ Dependabot opens weekly updates for Cargo, npm, Docker images and GitHub Actions
 
 Only runs on `main` save the build caches (Docker layers, Rust `target/`), and a run that publishes
 restores none: a poisoned cache entry cannot reach a released artefact.
+
+[.bestpractices.json](.bestpractices.json) proposes the answers of the
+[OpenSSF Best Practices](https://www.bestpractices.dev/en/criteria/0) form: a change that makes one
+of them false updates it in the same pull request.
 
 ## Submitting a change
 
