@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Empty, ErrorText } from "@/components/ui";
 import { api, keys } from "@/lib/api/endpoints";
@@ -23,15 +24,22 @@ export function HistoryPage() {
 		<main className="screen">
 			<header className="bar">
 				<h1 className="display page-title">{t("nav.history")}</h1>
-				<span className="muted small">
-					{t("common.workouts", { count: total })}
-				</span>
+				{total > 0 ? (
+					<span className="muted small">
+						{t("common.workouts", { count: total })}
+					</span>
+				) : null}
 			</header>
 			{workouts.isError ? (
 				<ErrorText>{t("history.loadFailed")}</ErrorText>
 			) : null}
 			{workouts.isSuccess && items.length === 0 ? (
-				<Empty>{t("history.empty")}</Empty>
+				<>
+					<Empty>{t("history.empty")}</Empty>
+					<Link to="/" className="btn btn-primary">
+						{t("home.logWorkout")}
+					</Link>
+				</>
 			) : null}
 			{items.length > 0 ? (
 				<ul className="card list list-grid">

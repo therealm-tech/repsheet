@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ErrorText } from "@/components/ui";
+import { ErrorText, Loading } from "@/components/ui";
 import { api } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
 import { tokenStore } from "@/lib/auth";
@@ -32,7 +32,11 @@ export function InvitePage({ token }: { token: string }) {
 	});
 
 	if (invitation.isPending) {
-		return <main className="auth muted">{t("common.loading")}</main>;
+		return (
+			<main className="auth">
+				<Loading />
+			</main>
+		);
 	}
 	if (invitation.isError) {
 		return (

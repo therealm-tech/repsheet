@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BlocksEditor } from "@/components/BlocksEditor";
-import { ConfirmButton, ErrorText } from "@/components/ui";
+import { ConfirmButton, ErrorText, Loading } from "@/components/ui";
 import { api, keys } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
 import {
@@ -83,7 +83,11 @@ export function TemplateEditorPage({
 		);
 	}
 	if (draft === null) {
-		return <main className="screen muted">{t("common.loading")}</main>;
+		return (
+			<main className="screen">
+				<Loading />
+			</main>
+		);
 	}
 
 	function submit() {
@@ -119,7 +123,7 @@ export function TemplateEditorPage({
 					onClick={submit}
 					disabled={save.isPending}
 				>
-					{t("common.ok")}
+					{t("common.save")}
 				</button>
 			</header>
 			<div>

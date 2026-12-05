@@ -6,7 +6,7 @@ import { BlockCard, PlannedBlockCard } from "@/components/BlockCard";
 import { BlockSheet, type BlockSheetMode } from "@/components/BlockSheet";
 import { ReorderableBlock, useDragReorder } from "@/components/Reorder";
 import { ShareWithCoaches } from "@/components/ShareWithCoaches";
-import { ConfirmButton, ErrorText, Sheet } from "@/components/ui";
+import { ConfirmButton, ErrorText, Loading, Sheet } from "@/components/ui";
 import { WorkoutForm } from "@/components/WorkoutForm";
 import { api, keys } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
@@ -135,7 +135,11 @@ export function WorkoutPage({
 	});
 
 	if (workout.isPending) {
-		return <main className="screen muted">{t("common.loading")}</main>;
+		return (
+			<main className="screen">
+				<Loading />
+			</main>
+		);
 	}
 	if (workout.isError) {
 		return (
