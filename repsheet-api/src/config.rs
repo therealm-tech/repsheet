@@ -1,6 +1,11 @@
-use std::net::SocketAddr;
+use std::{ffi::OsStr, net::SocketAddr};
 
-use clap::{Args, Parser, Subcommand, ValueEnum};
+use clap::{
+    Arg, Args, Parser, Subcommand, ValueEnum,
+    builder::{StringValueParser, TypedValueParser},
+    error::ErrorKind,
+};
+use validator::ValidateEmail;
 
 #[derive(Parser)]
 #[command(version, about = "RepSheet HTTP API")]
@@ -53,12 +58,12 @@ pub struct ServeArgs {
     pub token_ttl_days: u16,
 
     /// Email of the super admin account, created or updated on start-up
-    #[arg(long, env = "SUPER_ADMIN_EMAIL")]
+    #[arg(long, env = "SUPER_ADMIN_EMAIL", value_parser = email)]
     pub super_admin_email: String,
 
     /// Password of the super admin account (at least 8 characters), applied
     /// on every start-up
-    #[arg(long, env = "SUPER_ADMIN_PASSWORD", hide_env_values = true)]
+    #[arg(long, env = "SUPER_ADMIN_PASSWORD", hide_env_values = true, value_parser = PasswordParser)]
     pub super_admin_password: String,
 }
 
@@ -72,4 +77,94 @@ pub struct HealthcheckArgs {
 
 fn default_bind_addr() -> SocketAddr {
     SocketAddr::from(([0, 0, 0, 0], 3000))
+}
+
+fn email(value: &str) -> Result<String, String> {
+    let email = value.trim();
+    if email.validate_email() {
+        Ok(email.to_owned())
+    } else {
+        Err("not a valid email address".to_owned())
+    }
+}
+
+const MIN_PASSWORD_LENGTH: usize = 8;
+
+/// clap's own validation error quotes the rejected value, which would print
+/// the password to the logs.
+#[derive(Clone)]
+struct PasswordParser;
+
+impl TypedValueParser for PasswordParser {
+    type Value = String;
+
+    fn parse_ref(
+        &self,
+        cmd: &clap::Command,
+        arg: Option<&Arg>,
+        value: &OsStr,
+    ) -> Result<String, clap::Error> {
+        let password = StringValueParser::new().parse_ref(cmd, arg, value)?;
+        if password.chars().count() >= MIN_PASSWORD_LENGTH {
+            return Ok(password);
+        }
+        let arg = arg.map_or_else(|| "the password".to_owned(), |arg| format!("'{arg}'"));
+        Err(clap::Error::raw(
+            ErrorKind::ValueValidation,
+            format!(
+                "invalid value for {arg}: must be at least {MIN_PASSWORD_LENGTH} characters long\n"
+            ),
+        )
+        .with_cmd(cmd))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn serve(email: &str, password: &str) -> Result<ServeArgs, clap::Error> {
+        let cli = Cli::try_parse_from([
+            "repsheet-api",
+            "serve",
+            "--database-url",
+            "postgres://localhost/repsheet",
+            "--super-admin-email",
+            email,
+            "--super-admin-password",
+            password,
+        ])?;
+        match cli.command {
+            Command::Serve(args) => Ok(args),
+            Command::Healthcheck(_) => unreachable!("parsed `serve`"),
+        }
+    }
+
+    #[test]
+    fn trims_the_super_admin_email() {
+        let args = serve(" admin@example.com ", "long enough").unwrap();
+        assert_eq!(args.super_admin_email, "admin@example.com");
+        assert_eq!(args.super_admin_password, "long enough");
+    }
+
+    #[test]
+    fn rejects_an_invalid_super_admin_email() {
+        let error = serve("not an email", "long enough").err().unwrap();
+        assert_eq!(error.kind(), ErrorKind::ValueValidation);
+    }
+
+    #[test]
+    fn rejects_a_short_password_without_printing_it() {
+        let error = serve("admin@example.com", "hunter2").err().unwrap();
+        assert_eq!(error.kind(), ErrorKind::ValueValidation);
+        let message = error.to_string();
+        assert!(message.contains("at least 8 characters"), "{message}");
+        assert!(!message.contains("hunter2"), "{message}");
+    }
+
+    #[test]
+    fn counts_password_characters_not_bytes() {
+        assert!(serve("admin@example.com", "éééééééé").is_ok());
+        assert!(serve("admin@example.com", "ééééééé").is_err());
+    }
 }

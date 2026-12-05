@@ -1010,17 +1010,6 @@ async fn upserts_the_super_admin_on_start_up(pool: PgPool) {
         page["total"], 1,
         "the upsert never creates a second account"
     );
-
-    assert!(
-        ensure_super_admin(&pool, "not an email", "long enough".to_owned())
-            .await
-            .is_err()
-    );
-    assert!(
-        ensure_super_admin(&pool, ADMIN_EMAIL, "short".to_owned())
-            .await
-            .is_err()
-    );
 }
 
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
