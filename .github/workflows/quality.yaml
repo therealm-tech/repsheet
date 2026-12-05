@@ -13,13 +13,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  HADOLINT_VERSION: 2.15.1
-  HELM_DOCS_VERSION: 1.14.2
-  HELM_UNITTEST_VERSION: 1.2.1
-  HELM_VERSION: v4.3.1
-  TRIVY_VERSION: v0.76.1
-
 jobs:
   pre-commit:
     name: pre-commit
@@ -28,54 +21,20 @@ jobs:
       - name: check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: set up the Rust toolchain
-        # Installs the toolchain and components pinned in rust-toolchain.toml.
-        run: rustup toolchain install
+      - name: install the tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          cache: false
+          install_args: hadolint helm helm-docs node pre-commit python rust shellcheck task trivy
 
       - name: cache the Rust build
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      - name: set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: repsheet-webapp/.nvmrc
-
-      - name: install the webapp dependencies
-        working-directory: repsheet-webapp
-        run: npm ci
-
-      - name: install hadolint
-        run: |
-          sudo curl -fsSL -o /usr/local/bin/hadolint \
-            "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
-          sudo chmod +x /usr/local/bin/hadolint
-
-      - name: set up Helm
-        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
-        with:
-          version: ${{ env.HELM_VERSION }}
-
-      - name: install helm-docs
-        run: |
-          curl -fsSL "https://github.com/norwoodj/helm-docs/releases/download/v${HELM_DOCS_VERSION}/helm-docs_${HELM_DOCS_VERSION}_Linux_x86_64.tar.gz" \
-            | sudo tar -xz -C /usr/local/bin helm-docs
-
-      - name: set up Trivy
-        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-        with:
-          version: ${{ env.TRIVY_VERSION }}
-          cache: true
-
-      - name: set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.13'
-
-      - name: install pre-commit
-        run: pip install pre-commit==4.6.2
+      - name: install the webapp dependencies and the git hooks
+        run: task setup
 
       - name: run pre-commit
-        run: pre-commit run --all-files --show-diff-on-failure
+        run: task lint -- --show-diff-on-failure
 
   test-api:
     name: test (API)
@@ -100,35 +59,33 @@ jobs:
       - name: check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: set up the Rust toolchain
-        run: rustup toolchain install
+      - name: install the tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          cache: false
+          install_args: rust task
 
       - name: cache the Rust build
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
       - name: run the API tests
-        run: cargo test --locked
+        run: task test:api
 
   test-webapp:
     name: test (webapp)
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: repsheet-webapp
     steps:
       - name: check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: install the tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          node-version-file: repsheet-webapp/.nvmrc
-
-      - name: install the webapp dependencies
-        run: npm ci
+          cache: false
+          install_args: node task
 
       - name: run the webapp tests
-        run: npm test
+        run: task test:webapp
 
   test-chart:
     name: test (chart)
@@ -137,21 +94,11 @@ jobs:
       - name: check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: set up Helm
-        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - name: install the tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: ${{ env.HELM_VERSION }}
-
-      - name: install helm-unittest
-        # Helm 4 verifies a plugin's signature against a keyring; the plugin's
-        # key is imported from the tag of the release being installed.
-        run: |
-          curl -fsSL "https://raw.githubusercontent.com/helm-unittest/helm-unittest/v${HELM_UNITTEST_VERSION}/public-key.asc" \
-            | gpg --batch --import
-          gpg --export > "$RUNNER_TEMP/helm-unittest.gpg"
-          helm plugin install \
-            "https://github.com/helm-unittest/helm-unittest/releases/download/v${HELM_UNITTEST_VERSION}/unittest-${HELM_UNITTEST_VERSION}.tgz" \
-            --keyring "$RUNNER_TEMP/helm-unittest.gpg"
+          cache: false
+          install_args: github:helm-unittest/helm-unittest task
 
       - name: run the chart tests
-        run: helm unittest --strict charts/repsheet
+        run: task test:chart

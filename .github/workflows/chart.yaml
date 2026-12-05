@@ -16,7 +16,6 @@ concurrency:
 env:
   CHART_DIR: charts/repsheet
   CHART_REPOSITORY: oci://ghcr.io/therealm-tech/charts
-  HELM_VERSION: v4.3.1
 
 jobs:
   publish:
@@ -53,10 +52,11 @@ jobs:
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
-      - name: set up Helm
-        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+      - name: install the tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
-          version: ${{ env.HELM_VERSION }}
+          cache: false
+          install_args: helm
 
       - name: package the chart
         env:

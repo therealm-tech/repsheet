@@ -40,6 +40,11 @@ repos:
     hooks:
       - id: actionlint
 
+  - repo: https://github.com/python-jsonschema/check-jsonschema
+    rev: 5cd68003238a7d47422b94d96a5fa492667cc92c  # frozen: 0.40.0
+    hooks:
+      - id: check-taskfile
+
   - repo: https://github.com/sqlfluff/sqlfluff
     rev: 4.4.0
     hooks:
@@ -55,6 +60,12 @@ repos:
           - --ignore-case
         stages:
           - commit-msg
+      - id: mise-fmt
+        name: mise fmt
+        entry: mise fmt
+        language: system
+        files: ^mise\.toml$
+        pass_filenames: false
       - id: shellcheck
         name: shellcheck
         entry: shellcheck

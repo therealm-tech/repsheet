@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+version: '3'
+
+set:
+  - errexit
+  - nounset
+  - pipefail
+
+tasks:
+  default:
+    cmds:
+      - task --list
+    silent: true
+
+  setup:
+    desc: Install the webapp dependencies and the git hooks
+    cmds:
+      - task: webapp:deps
+      - pre-commit install
+
+  webapp:deps:
+    internal: true
+    dir: repsheet-webapp
+    sources:
+      - package-lock.json
+    generates:
+      - node_modules/.package-lock.json
+    cmds:
+      - npm ci
+
+  lint:
+    desc: Run every pre-commit hook on the whole repository
+    cmds:
+      - pre-commit run --all-files {{.CLI_ARGS}}
+
+  test:
+    desc: Run the API, webapp and chart tests
+    cmds:
+      - task: test:api
+      - task: test:webapp
+      - task: test:chart
+
+  test:api:
+    desc: Run the API tests against the Compose PostgreSQL
+    cmds:
+      - cargo test --locked {{.CLI_ARGS}}
+
+  test:webapp:
+    desc: Run the webapp tests
+    deps:
+      - webapp:deps
+    dir: repsheet-webapp
+    cmds:
+      - npm test -- {{.CLI_ARGS}}
+
+  test:chart:
+    desc: Run the chart tests
+    cmds:
+      - untt --strict {{.CLI_ARGS}} charts/repsheet
+
+  release:
+    desc: Cut a release with scripts/release.sh (task release -- [--chart] VERSION)
+    cmds:
+      - scripts/release.sh {{.CLI_ARGS}}
