@@ -88,6 +88,9 @@ npm run dev --prefix repsheet-webapp
 listen address and the super admin credentials of this local stack; a variable set in your
 environment takes precedence.
 
+The `postgres_data` volume is tied to the Postgres major version: after a major bump, recreate it
+with `docker compose down -v`.
+
 ## Running the tests
 
 The API tests need the Compose PostgreSQL running (`docker compose up -d postgres`): each
