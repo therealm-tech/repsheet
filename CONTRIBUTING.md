@@ -1,8 +1,9 @@
 # Contributing
 
-Issues and pull requests are welcome on [GitHub](https://github.com/therealm-tech/repsheet). In
-short: install the hooks, keep `pre-commit` and the tests green, and update the docs in the same pull
-request as the code.
+Bug reports and feature requests go to the
+[issue tracker](https://github.com/therealm-tech/repsheet/issues); a vulnerability is reported
+privately, as [SECURITY.md](SECURITY.md) describes. Pull requests are welcome: install the hooks,
+keep `pre-commit` and the tests green, and update the docs in the same pull request as the code.
 
 ## Development setup
 
@@ -174,10 +175,13 @@ repository, change its configuration in the same pull request and say why. CI ru
 | [release](.github/workflows/release.yaml) | tag `v*` | checks the tag matches the committed version, publishes the images, creates the GitHub release (not for `-rc` tags) | — |
 | [chart](.github/workflows/chart.yaml) | tag `chart-*`, manual on such a tag | checks the tag matches `Chart.yaml` and, for a stable tag, the README's `helm install --version`, then pushes the chart to `oci://ghcr.io/therealm-tech/charts`; no GitHub release | `helm package charts/repsheet` |
 
-`quality` and `security` are the required checks; `build` is path-filtered and informational.
-Publishing uses the workflow's own `GITHUB_TOKEN` (`packages: write` on the `release` and `chart`
-workflows only), so no secret has to be configured. Dependabot opens weekly updates for Cargo, npm, Docker images and
-GitHub Actions ([.github/dependabot.yaml](.github/dependabot.yaml)).
+Merging requires every job of `quality` (`pre-commit`, `test (API)`, `test (webapp)`,
+`test (chart)`) and the `filesystem` job of `security`; `build` is path-filtered and informational.
+CodeQL runs from the repository's default setup, with no workflow file and no local equivalent, and
+is not required. Publishing uses the workflow's own `GITHUB_TOKEN` (`packages: write` on the
+`release` and `chart` workflows only), so no secret has to be configured. Dependabot opens weekly
+updates for Cargo, npm, Docker images and GitHub Actions
+([.github/dependabot.yaml](.github/dependabot.yaml)).
 
 ## Submitting a change
 
