@@ -122,7 +122,7 @@ tagged `X.Y.Z`, `X.Y` and `X`: `ghcr.io/therealm-tech/repsheet-api` and
 `ghcr.io/therealm-tech/repsheet-webapp`. The available versions are listed on the
 [releases page](https://github.com/therealm-tech/repsheet/releases).
 
-Run the API with `DATABASE_URL` pointing at a PostgreSQL 18 database, and the webapp with `API_HOST`
+Run the API with `DATABASE_URL` pointing at a PostgreSQL 19 database, and the webapp with `API_HOST`
 pointing at the API. Put TLS in front of the webapp: tokens travel in an `Authorization` header.
 
 On Kubernetes, install the Helm chart, published to the same registry as
