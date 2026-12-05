@@ -440,7 +440,7 @@ impl ExerciseNamesRequest {
     }
 }
 
-fn distinct<T: PartialEq>(values: &[T]) -> Result<(), ValidationError> {
+fn distinct(values: &[impl PartialEq]) -> Result<(), ValidationError> {
     if values
         .iter()
         .enumerate()
