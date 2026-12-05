@@ -200,7 +200,18 @@ impl From<AthleteRow> for AthleteResponse {
 #[derive(Deserialize, JsonSchema, Validate)]
 #[serde(rename_all = "camelCase")]
 #[schemars(extend("example" = serde_json::json!({ "name": "Marc", "weightUnit": "kg" })))]
-pub struct AthleteProfileRequest {
+pub struct CreateAthleteRequest {
+    #[validate(length(min = 1, max = 100), custom(function = not_blank))]
+    pub name: String,
+    /// Unit the athlete's weights are shown in. Weights are always exchanged
+    /// in kilograms.
+    pub weight_unit: WeightUnitDto,
+}
+
+#[derive(Deserialize, JsonSchema, Validate)]
+#[serde(rename_all = "camelCase")]
+#[schemars(extend("example" = serde_json::json!({ "name": "Marc", "weightUnit": "kg" })))]
+pub struct UpdateAthleteRequest {
     #[validate(length(min = 1, max = 100), custom(function = not_blank))]
     pub name: String,
     /// Unit the athlete's weights are shown in. Weights are always exchanged
@@ -369,7 +380,7 @@ async fn get_athlete(
 async fn create_athlete(
     State(state): State<AppState>,
     user: AuthUser,
-    ValidJson(request): ValidJson<AthleteProfileRequest>,
+    ValidJson(request): ValidJson<CreateAthleteRequest>,
 ) -> AppResult<Created<AthleteResponse>> {
     let mut tx = state.pool.begin().await?;
     let athlete_id = db::users::insert_profile(
@@ -396,7 +407,7 @@ async fn update_athlete(
     State(state): State<AppState>,
     user: AuthUser,
     PathParams(path): PathParams<AthletePath>,
-    ValidJson(request): ValidJson<AthleteProfileRequest>,
+    ValidJson(request): ValidJson<UpdateAthleteRequest>,
 ) -> AppResult<Json<AthleteResponse>> {
     let mut conn = state.pool.acquire().await?;
     let updated = db::users::update_profile(

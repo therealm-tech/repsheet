@@ -13,7 +13,7 @@ use crate::{
         comments::CommentResponse,
         exercise_labels::MAX_LABEL_LENGTH,
         extract::{Created, PathParams, ValidJson, ValidQuery, not_blank, trimmed},
-        pagination::{MAX_PER_PAGE, PageQuery, PageResponse},
+        pagination::{PageQuery, PageResponse},
         search::search_text,
         workouts::{BlockKindDto, SetResponse},
     },
@@ -26,7 +26,10 @@ use crate::{
         },
     },
     domain::{BlockKind, Choices, Equipment, Grip, Load, Mode, TextEnum},
-    error::{AppError, AppResult, Conflict, FieldError, conflict_on_reference, conflict_on_unique},
+    error::{
+        AppError, AppResult, Conflict, FieldError, conflict_on_reference, conflict_on_unique,
+        schema_field_error,
+    },
 };
 
 pub fn routes() -> ApiRouter<AppState> {
@@ -383,12 +386,6 @@ pub struct ListExercisesQuery {
     pub mine: bool,
     #[serde(default)]
     pub sort: ExerciseSortDto,
-    /// 1-based page number (default 1)
-    #[validate(range(min = 1))]
-    pub page: Option<u32>,
-    /// Items per page (default 50, at most 100)
-    #[validate(range(min = 1, max = MAX_PER_PAGE))]
-    pub per_page: Option<u32>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -443,7 +440,7 @@ impl ExerciseNamesRequest {
     }
 }
 
-fn distinct<T: PartialEq>(values: &[T]) -> Result<(), ValidationError> {
+fn distinct(values: &[impl PartialEq]) -> Result<(), ValidationError> {
     if values
         .iter()
         .enumerate()
@@ -456,34 +453,76 @@ fn distinct<T: PartialEq>(values: &[T]) -> Result<(), ValidationError> {
     Ok(())
 }
 
-/// The values an exercise offers for one choice, from a create or update
-/// request, checked against the default one the request gives with them.
-fn offered<T: TextEnum>(
-    values: impl IntoIterator<Item = impl Into<T>>,
+/// Checks that `default` suits `values`, whose repeats `distinct` reports.
+fn default_offered<T: TextEnum>(
+    values: &[impl Into<T> + Copy],
     default: Option<impl Into<T>>,
     field: &str,
-    default_field: &str,
-) -> AppResult<Choices<T>> {
-    let choices = Choices::new(values.into_iter().map(Into::into)).ok_or_else(|| {
-        AppError::Validation(vec![FieldError::new(field, "give each value once")])
-    })?;
+    default_field: &'static str,
+) -> Result<(), ValidationError> {
     let default = default.map(Into::into);
-    if !choices.admits_default(default) {
-        let message = if default.is_some() {
-            format!("must be one of `{field}`")
-        } else {
-            format!("required when `{field}` is not empty")
-        };
-        return Err(AppError::Validation(vec![FieldError::new(
-            default_field,
-            message,
-        )]));
+    if Choices::new(values.iter().copied().map(Into::into))
+        .is_none_or(|choices| choices.admits_default(default))
+    {
+        return Ok(());
     }
-    Ok(choices)
+    let message = if default.is_some() {
+        format!("must be one of `{field}`")
+    } else {
+        format!("required when `{field}` is not empty")
+    };
+    Err(schema_field_error(default_field, "not_offered", message))
+}
+
+fn defaults_offered(
+    modes: &[ModeDto],
+    default_mode: ModeDto,
+    equipment: &[EquipmentDto],
+    default_equipment: EquipmentDto,
+    grips: &[GripDto],
+    default_grip: Option<GripDto>,
+) -> Result<(), ValidationError> {
+    default_offered::<Mode>(modes, Some(default_mode), "modes", "default_mode")?;
+    default_offered::<Equipment>(
+        equipment,
+        Some(default_equipment),
+        "equipment",
+        "default_equipment",
+    )?;
+    default_offered::<Grip>(grips, default_grip, "grips", "default_grip")
+}
+
+fn create_defaults_offered(request: &CreateExerciseRequest) -> Result<(), ValidationError> {
+    defaults_offered(
+        &request.modes,
+        request.default_mode,
+        &request.equipment,
+        request.default_equipment,
+        &request.grips,
+        request.default_grip,
+    )
+}
+
+fn update_defaults_offered(request: &UpdateExerciseRequest) -> Result<(), ValidationError> {
+    defaults_offered(
+        &request.modes,
+        request.default_mode,
+        &request.equipment,
+        request.default_equipment,
+        &request.grips,
+        request.default_grip,
+    )
+}
+
+/// The values of a validated request, which `distinct` keeps free of repeats.
+fn choices<T: TextEnum>(values: &[impl Into<T> + Copy]) -> AppResult<Choices<T>> {
+    Choices::new(values.iter().copied().map(Into::into))
+        .ok_or_else(|| anyhow::anyhow!("a validated request repeats a value").into())
 }
 
 #[derive(Deserialize, JsonSchema, Validate)]
 #[serde(rename_all = "camelCase")]
+#[validate(schema(function = create_defaults_offered))]
 pub struct CreateExerciseRequest {
     #[validate(nested)]
     pub names: ExerciseNamesRequest,
@@ -512,6 +551,7 @@ pub struct CreateExerciseRequest {
 
 #[derive(Deserialize, JsonSchema, Validate)]
 #[serde(rename_all = "camelCase")]
+#[validate(schema(function = update_defaults_offered))]
 pub struct UpdateExerciseRequest {
     #[validate(nested)]
     pub names: ExerciseNamesRequest,
@@ -561,12 +601,6 @@ pub struct ListPerformancesQuery {
     /// Only the blocks that held this grip, or with `none` only those that
     /// recorded no grip. Every block, whatever its grip, when omitted.
     pub grip: Option<GripFilterDto>,
-    /// 1-based page number (default 1)
-    #[validate(range(min = 1))]
-    pub page: Option<u32>,
-    /// Items per page (default 50, at most 100)
-    #[validate(range(min = 1, max = MAX_PER_PAGE))]
-    pub per_page: Option<u32>,
 }
 
 #[derive(Serialize, JsonSchema)]
@@ -593,11 +627,8 @@ async fn list(
     State(state): State<AppState>,
     user: AuthUser,
     ValidQuery(query): ValidQuery<ListExercisesQuery>,
+    ValidQuery(paging): ValidQuery<PageQuery>,
 ) -> AppResult<Json<PageResponse<ExerciseResponse>>> {
-    let paging = PageQuery {
-        page: query.page,
-        per_page: query.per_page,
-    };
     let search = search_text(query.q.as_deref());
     let filter = ExerciseFilter {
         user_id: user.id,
@@ -630,27 +661,12 @@ async fn create(
     let exercise = NewExercise {
         name_fr: request.names.fr(),
         name_en: request.names.en(),
-        modes: offered(
-            request.modes.iter().copied(),
-            Some(request.default_mode),
-            "modes",
-            "defaultMode",
-        )?,
+        modes: choices(&request.modes)?,
         default_mode: request.default_mode.into(),
         load: request.load.into(),
-        equipment: offered(
-            request.equipment.iter().copied(),
-            Some(request.default_equipment),
-            "equipment",
-            "defaultEquipment",
-        )?,
+        equipment: choices(&request.equipment)?,
         default_equipment: request.default_equipment.into(),
-        grips: offered(
-            request.grips.iter().copied(),
-            request.default_grip,
-            "grips",
-            "defaultGrip",
-        )?,
+        grips: choices(&request.grips)?,
         default_grip: request.default_grip.map(Into::into),
         unilateral: request.unilateral,
     };
@@ -700,27 +716,12 @@ async fn update(
     let exercise = NewExercise {
         name_fr: request.names.fr(),
         name_en: request.names.en(),
-        modes: offered(
-            request.modes.iter().copied(),
-            Some(request.default_mode),
-            "modes",
-            "defaultMode",
-        )?,
+        modes: choices(&request.modes)?,
         default_mode: request.default_mode.into(),
         load: request.load.into(),
-        equipment: offered(
-            request.equipment.iter().copied(),
-            Some(request.default_equipment),
-            "equipment",
-            "defaultEquipment",
-        )?,
+        equipment: choices(&request.equipment)?,
         default_equipment: request.default_equipment.into(),
-        grips: offered(
-            request.grips.iter().copied(),
-            request.default_grip,
-            "grips",
-            "defaultGrip",
-        )?,
+        grips: choices(&request.grips)?,
         default_grip: request.default_grip.map(Into::into),
         unilateral: request.unilateral,
     };
@@ -806,6 +807,7 @@ async fn list_performances(
     user: AuthUser,
     PathParams(path): PathParams<ExercisePath>,
     ValidQuery(query): ValidQuery<ListPerformancesQuery>,
+    ValidQuery(paging): ValidQuery<PageQuery>,
 ) -> AppResult<Json<PageResponse<PerformanceResponse>>> {
     let mut conn = state.pool.acquire().await?;
     let (performer_id, coach_id) = match query.athlete_id {
@@ -824,10 +826,6 @@ async fn list_performances(
     db::exercises::find(&mut *conn, path.exercise_id, performer_id, user.locale)
         .await?
         .ok_or(AppError::NotFound)?;
-    let paging = PageQuery {
-        page: query.page,
-        per_page: query.per_page,
-    };
     let filter = PerformanceFilter {
         exercise_id: path.exercise_id,
         user_id: performer_id,

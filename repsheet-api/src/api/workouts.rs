@@ -18,7 +18,7 @@ use crate::{
         comments::CommentResponse,
         exercises::{Chosen, EquipmentDto, ExerciseSummaryResponse, GripDto, ModeDto},
         extract::{Created, PathParams, ValidJson, ValidQuery, not_blank, trimmed},
-        pagination::{MAX_PER_PAGE, PageQuery, PageResponse},
+        pagination::{PageQuery, PageResponse},
     },
     auth::AuthUser,
     db::{
@@ -414,12 +414,6 @@ pub struct ListWorkoutsQuery {
     /// An athlete who has the caller as a coach, to list what they shared,
     /// or every workout of a profile the caller manages.
     pub athlete_id: Option<Uuid>,
-    /// 1-based page number (default 1)
-    #[validate(range(min = 1))]
-    pub page: Option<u32>,
-    /// Items per page (default 50, at most 100)
-    #[validate(range(min = 1, max = MAX_PER_PAGE))]
-    pub per_page: Option<u32>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -439,11 +433,8 @@ async fn list(
     State(state): State<AppState>,
     user: AuthUser,
     ValidQuery(query): ValidQuery<ListWorkoutsQuery>,
+    ValidQuery(paging): ValidQuery<PageQuery>,
 ) -> AppResult<Json<PageResponse<WorkoutSummaryResponse>>> {
-    let paging = PageQuery {
-        page: query.page,
-        per_page: query.per_page,
-    };
     let mut conn = state.pool.acquire().await?;
     let athlete = match query.athlete_id {
         Some(athlete_id) => Some((
