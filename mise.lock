@@ -2,6 +2,29 @@
 
 lockfile_version = 5
 
+[[tools."aqua:taiki-e/cargo-llvm-cov"]]
+version = "0.9.3"
+backend = "aqua:taiki-e/cargo-llvm-cov"
+specifiers = ["0.9.3"]
+
+[tools."aqua:taiki-e/cargo-llvm-cov"."platforms.linux-x64"]
+checksum = "sha256:101c2f4e78b964ee777cec857550d8d55d317547d9b7cc9aaff2245bd2046e17"
+url = "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.3/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/taiki-e/cargo-llvm-cov/releases/assets/829338576"
+provenance = "github-attestations"
+
+[tools."aqua:taiki-e/cargo-llvm-cov"."platforms.macos-arm64"]
+checksum = "sha256:02455a5028b7943585f22a351cd32c0159383761687cfb8d29ae26ce95ff3e37"
+url = "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.3/cargo-llvm-cov-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/taiki-e/cargo-llvm-cov/releases/assets/829340419"
+provenance = "github-attestations"
+
+[tools."aqua:taiki-e/cargo-llvm-cov"."platforms.macos-x64"]
+checksum = "sha256:ad38ea2b3697ef4783b4920e0395d00b89a64b1399eb8d82da7b125442eb8e1d"
+url = "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.3/cargo-llvm-cov-x86_64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/taiki-e/cargo-llvm-cov/releases/assets/829339700"
+provenance = "github-attestations"
+
 [[tools."cargo:cargo-edit"]]
 version = "0.13.14"
 backend = "cargo:cargo-edit"
@@ -159,7 +182,7 @@ backend = "core:rust"
 specifiers = ["1.100.1"]
 
 [tools.rust.options]
-components = "clippy,rustfmt"
+components = "clippy,llvm-tools,rustfmt"
 profile = "minimal"
 
 [[tools.shellcheck]]

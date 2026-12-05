@@ -4,6 +4,7 @@
 target/
 **/node_modules/
 repsheet-webapp/dist/
+repsheet-webapp/coverage/
 docs/
 **/*.md
 **/*.log
