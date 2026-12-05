@@ -10,7 +10,7 @@ import {
 import { render, screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import type { ReactElement } from "react";
-import { vi } from "vitest";
+import { assert, vi } from "vitest";
 import type { Exercise, Performance, User } from "@/lib/api/schemas";
 
 export interface Call {
@@ -31,12 +31,18 @@ export function mockApi(handlers: Record<string, Handler>): Call[] {
 			const url = new URL(input, "http://localhost");
 			const path = url.pathname.replace(/^\/api/, "");
 			const method = init?.method ?? "GET";
+			const headers = init?.headers;
 			const call: Call = {
 				method,
 				path: `${path}${url.search}`,
 				body:
 					typeof init?.body === "string" ? JSON.parse(init.body) : undefined,
-				headers: (init?.headers ?? {}) as Record<string, string>,
+				headers:
+					headers === undefined ||
+					headers instanceof Headers ||
+					Array.isArray(headers)
+						? {}
+						: headers,
 			};
 			calls.push(call);
 			const handler = handlers[`${method} ${path}`];
@@ -57,6 +63,15 @@ export function mockApi(handlers: Record<string, Handler>): Call[] {
 		}),
 	);
 	return calls;
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function bodyFields(body: unknown): Record<string, unknown> {
+	assert(isRecord(body), "expected a JSON object body");
+	return body;
 }
 
 export function page<T>(items: T[]) {

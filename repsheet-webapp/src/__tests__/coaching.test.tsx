@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import type {
 	Athlete,
 	LinkedAccount,
@@ -689,7 +689,8 @@ describe("coaching an athlete", () => {
 		expect(screen.getByText(/pour Paul/)).toBeVisible();
 
 		const [add] = screen.getAllByRole("button", { name: "＋ Ajouter un bloc" });
-		await ui.click(add as HTMLElement);
+		assert(add);
+		await ui.click(add);
 		const sheet = await screen.findByRole("dialog", { name: "Nouveau bloc" });
 		await within(sheet).findByText("Développé couché");
 		expect(

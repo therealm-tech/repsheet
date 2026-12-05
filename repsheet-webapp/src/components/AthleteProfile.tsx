@@ -73,7 +73,6 @@ export function AthleteProfileForm({
 	);
 }
 
-/** A sheet with its title and a close button. */
 export function TitledSheet({
 	title,
 	onClose,
@@ -144,7 +143,6 @@ type AddAthleteButtonProps = {
 	primary?: boolean;
 };
 
-/** The "＋ Add an athlete" button and the sheet it opens. */
 export function AddAthleteButton({ primary = false }: AddAthleteButtonProps) {
 	const { t } = useTranslation();
 	const [adding, setAdding] = useState(false);

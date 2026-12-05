@@ -378,9 +378,11 @@ describe("gridFromBlock", () => {
 			kind: "superset" as const,
 			templateBlockId: null,
 			restSeconds: null,
-			exercises: [{ id: "be1" }, { id: "be2" }].map((e, i) => ({
+			exercises: [
+				{ id: "be1", exercise: bench },
+				{ id: "be2", exercise: dips },
+			].map((e) => ({
 				...e,
-				exercise: [bench, dips][i] as GridExercise,
 				mode: "reps" as const,
 				equipment: "barbell" as const,
 				grip: null,

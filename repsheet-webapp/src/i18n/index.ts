@@ -22,7 +22,8 @@ function storedLocale(): Locale | null {
 	try {
 		const parsed = LocaleSchema.safeParse(localStorage.getItem(STORAGE_KEY));
 		return parsed.success ? parsed.data : null;
-	} catch {
+	} catch (error) {
+		logger.warn("i18n.locale.unreadable", { error: String(error) });
 		return null;
 	}
 }
