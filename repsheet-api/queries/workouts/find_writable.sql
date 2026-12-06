@@ -7,6 +7,7 @@ SELECT
     name,
     note,
     performed_on,
-    duration_minutes
+    duration_minutes,
+    TRUE AS editable
 FROM workouts
 WHERE id = $1 AND acts_for(user_id, $2);

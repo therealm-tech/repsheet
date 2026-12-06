@@ -55,7 +55,9 @@ before use, so a contract mismatch fails loudly at the boundary. It keeps the be
 planned blocks of a workout, the progression charts. A coach plans a session for an athlete on a
 page laid out like a workout, with the same block sheet: there, "last time" is the athlete's, read
 with `athleteId`, never the coach's own history. The workouts an athlete shares are read-only apart
-from the comments on their exercises, and show no "last time" comparison. A coach logs the workouts
+from the comments on their exercises, and show no "last time" comparison. A workout coached by the
+caller opens on the workout page instead, editable but not deletable, in the coach's unit, with
+"last time" read with `athleteId` and the exercises' comments. A coach logs the workouts
 of a profile they manage on the workout page itself, in the profile's unit, with "last time" read
 from the profile's history and no comments; a planned session goes to such an athlete as text,
 built in the client and handed to the Web Share API or the clipboard, with nothing on the server.
@@ -347,8 +349,9 @@ could not log an exercise private to the coach.
 lists, reads, edits and deletes the planned sessions they wrote for the athlete, and reads the
 workouts logged from them, sets included: planning a session is what grants that read. Any other
 workout is private until the athlete shares it with that coach, one workout and one coach at a time,
-or names them as its coach, and the coach then reads it as they read an outcome, without editing it,
-though they comment on its exercises. The "last time" a coach plans from is read from those same workouts
+or names them as its coach. A shared workout is read as an outcome, without editing it, though the
+coach comments on its exercises; the coach a workout names also edits its details and its blocks,
+since the session was theirs to run, but never deletes it, shares it or names another coach. The "last time" a coach plans from is read from those same workouts
 (`coach_reads_workout()` in SQL), so it can be older than the athlete's real last time: seeing more
 would be a grant the athlete never gave. The athlete's templates and
 exercises, the sessions another coach planned and the workouts logged from them stay private. Every
@@ -442,8 +445,11 @@ carries its own version, and its `appVersion` names the release of the images it
 
 - Every query on user data filters by the authenticated user, or for a planned session by its
   athlete once it is sent or by its author while the coaching link exists, and for reading a workout by its owner or
-  by a linked coach who planned its session or was shared it. The coach managing a profile reads and
-  writes its workouts as its owner would. A resource the caller cannot see answers
+  by a linked coach who planned its session, coached it or was shared it, and for writing a workout's
+  details and blocks by its owner or the linked coach who coached it (`edits_workout()` in SQL, which
+  each workout response reflects as `editable`); deleting a workout, naming its coach and sharing it
+  stay with its owner (`acts_for()`). The coach managing a profile reads and writes its workouts as
+  its owner would. A resource the caller cannot see answers
   `404`, never `403`, so its existence does not leak. `403` answers a super-admin-only action
   attempted by a user, a coach action naming an athlete who does not have the caller as a coach
   (`not-coach`), with the same answer whether that account exists or not, and an action reserved to

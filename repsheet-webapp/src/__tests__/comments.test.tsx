@@ -66,6 +66,7 @@ function workout(ownerComments: Comment[], dipsComments: Comment[]): Workout {
 		performedOn: "2026-11-12",
 		durationMinutes: null,
 		coaching: null,
+		editable: false,
 		blocks: [
 			{
 				id: "b1",

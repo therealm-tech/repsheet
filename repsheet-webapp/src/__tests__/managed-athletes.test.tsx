@@ -135,6 +135,7 @@ const started: Workout = {
 	performedOn: "2026-11-11",
 	durationMinutes: null,
 	coaching: null,
+	editable: true,
 	blocks: [
 		{
 			id: "b1",

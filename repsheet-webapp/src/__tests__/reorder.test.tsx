@@ -205,6 +205,7 @@ describe("reordering the blocks of a workout", () => {
 		performedOn: "2026-11-12",
 		durationMinutes: null,
 		coaching: null,
+		editable: true,
 		blocks: [loggedBlock("b1", 1, bench), loggedBlock("b2", 2, squat)],
 	};
 

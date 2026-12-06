@@ -101,6 +101,7 @@ export function BlockCard({
 	unit,
 	onOpen,
 	managed = false,
+	coached = false,
 }: {
 	block: Block;
 	workoutId: string;
@@ -113,6 +114,11 @@ export function BlockCard({
 	 * profile's, and there are no comments, nobody being there to read them.
 	 */
 	managed?: boolean;
+	/**
+	 * The workout is coached by the caller, its owner having an account: no
+	 * progress, the owner's earlier workouts being theirs to read.
+	 */
+	coached?: boolean;
 }) {
 	const { t } = useTranslation();
 	const label = t("block.title", { position: block.position });
@@ -136,7 +142,7 @@ export function BlockCard({
 							{summarizeSets(entry.mode, entry.exercise.load, entry.sets, unit)}
 						</span>
 					</span>
-					{onOpen && block.exercises.length === 1 ? (
+					{onOpen && !coached && block.exercises.length === 1 ? (
 						<Progress
 							exercise={entry.exercise}
 							chosen={entry}

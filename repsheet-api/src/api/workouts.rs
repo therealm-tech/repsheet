@@ -82,15 +82,29 @@ pub fn routes() -> ApiRouter<AppState> {
                     .tag("Workouts")
                     .id("updateWorkout")
                     .summary("Replace a workout's details")
-                    .description("Blocks are left untouched.")
+                    .description(
+                        "By whoever may write it: its owner, the coach who manages the \
+                         owner's profile, or the coach it is coached by while the owner \
+                         has them. Blocks are left untouched.",
+                    )
             })
             .delete_with(delete, |op| {
                 authenticated(op)
                     .tag("Workouts")
                     .id("deleteWorkout")
                     .summary("Delete a workout and its blocks")
+                    .description(
+                        "By its owner or the coach who manages the owner's profile only: a \
+                         coach it is coached by gets 204 and the workout stays.",
+                    )
             }),
         )
+        .merge(block_routes())
+}
+
+/// The routes that change a workout's blocks.
+fn block_routes() -> ApiRouter<AppState> {
+    ApiRouter::new()
         .api_route(
             "/v1/workouts/{workoutId}/blocks",
             post_with(create_block, |op| {
@@ -102,7 +116,8 @@ pub fn routes() -> ApiRouter<AppState> {
                         "Appends a block to the workout. Its kind follows from its \
                          number of exercises: 1 simple, 2 superset, 3 or more circuit. \
                          Logged from a planned block, each exercise's thread starts with \
-                         the note the coach wrote for it, as a comment of theirs.",
+                         the note the coach wrote for it, as a comment of theirs. By whoever \
+                         may replace the workout, as may every change to its blocks.",
                     )
             }),
         )
@@ -226,6 +241,10 @@ pub struct WorkoutResponse {
     /// The coach who coached the session, and whether they were paid. Null for
     /// a session done alone, and for any coach but that one.
     pub coaching: Option<WorkoutCoachingResponse>,
+    /// Whether the caller may change its details and blocks: its owner, the
+    /// coach managing its profile, or the coach it is coached by. Deleting
+    /// it, choosing its coach and sharing it stay with the first two.
+    pub editable: bool,
     pub blocks: Vec<BlockResponse>,
 }
 
@@ -243,6 +262,7 @@ impl WorkoutResponse {
             performed_on: row.performed_on,
             duration_minutes: row.duration_minutes,
             coaching: coaching.map(Into::into),
+            editable: row.editable,
             blocks: blocks.into_iter().map(Into::into).collect(),
         }
     }
@@ -590,7 +610,7 @@ async fn create_block(
 ) -> AppResult<Created<BlockResponse>> {
     let body = request.block;
     let mut tx = state.pool.begin().await?;
-    let found = db::workouts::find_writable(&mut *tx, path.workout_id, user.id)
+    let found = db::workouts::find_editable(&mut *tx, path.workout_id, user.id)
         .await?
         .ok_or(AppError::NotFound)?;
     let workout = found.workout;
@@ -625,7 +645,7 @@ async fn update_block(
 ) -> AppResult<Json<BlockResponse>> {
     let body = request.block;
     let mut tx = state.pool.begin().await?;
-    let found = db::workouts::find_writable(&mut *tx, path.workout_id, user.id)
+    let found = db::workouts::find_editable(&mut *tx, path.workout_id, user.id)
         .await?
         .ok_or(AppError::NotFound)?;
     let existing = db::workouts::block_exercise_ids(&mut *tx, path.block_id, path.workout_id)
@@ -655,14 +675,14 @@ async fn delete_block(
     PathParams(path): PathParams<BlockPath>,
 ) -> AppResult<NoContent> {
     let mut conn = state.pool.acquire().await?;
-    if db::workouts::find_writable(&mut *conn, path.workout_id, user.id)
+    if db::workouts::find_editable(&mut *conn, path.workout_id, user.id)
         .await?
         .is_some()
     {
         db::workouts::delete_block(&mut *conn, path.block_id, path.workout_id).await?;
         tracing::debug!(workout_id = %path.workout_id, block_id = %path.block_id, "block deleted");
     } else {
-        tracing::debug!(workout_id = %path.workout_id, "no writable workout to delete a block from");
+        tracing::debug!(workout_id = %path.workout_id, "no editable workout to delete a block from");
     }
     Ok(NoContent)
 }
@@ -674,7 +694,7 @@ async fn update_block_position(
     ValidJson(request): ValidJson<UpdateBlockPositionRequest>,
 ) -> AppResult<Json<WorkoutResponse>> {
     let mut tx = state.pool.begin().await?;
-    let workout = db::workouts::find_writable(&mut *tx, path.workout_id, user.id)
+    let workout = db::workouts::find_editable(&mut *tx, path.workout_id, user.id)
         .await?
         .ok_or(AppError::NotFound)?
         .workout;

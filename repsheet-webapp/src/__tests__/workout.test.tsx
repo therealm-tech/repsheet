@@ -35,6 +35,7 @@ const created: Workout = {
 	performedOn: "2026-09-30",
 	durationMinutes: 55,
 	coaching: null,
+	editable: true,
 	blocks: [],
 };
 
@@ -227,6 +228,7 @@ describe("WorkoutPage", () => {
 		performedOn: "2026-10-22",
 		durationMinutes: 55,
 		coaching: null,
+		editable: true,
 		blocks: [
 			{
 				id: "b1",

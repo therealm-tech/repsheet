@@ -43,9 +43,9 @@ on a planned exercise starts that thread.
   text through the phone's share sheet; a one-time invitation link later turns the profile into the
   athlete's account, history included, or the coach merges it into the account of an athlete who
   already added them
-- Paid sessions: say which of your coaches coached a session, and they read it as if you had shared
-  it and mark it paid; as a coach, the Athletes tab counts what each athlete still owes, and one list
-  gathers the unpaid sessions to tick off
+- Paid sessions: say which of your coaches coached a session, and they read and edit it, though only
+  you can delete it, and mark it paid; as a coach, the Athletes tab counts what each athlete still
+  owes, and one list gathers the unpaid sessions to tick off
 - Multi-user: anyone can sign up; each account only sees its own data, plus, as a coach, the
   sessions it planned and the workouts it coached or that were shared with it
 - A super admin, configured on the server, manages the accounts and the built-in catalog

@@ -138,6 +138,11 @@ export type BlockSheetProps = { onClose: () => void } & (
 			 * athlete they manage: their unit and history, and no comments.
 			 */
 			athlete?: SheetAthlete | null;
+			/**
+			 * The athlete has an account and the workout is coached by the
+			 * caller: their history as their coach reads it, and the comments.
+			 */
+			coached?: boolean;
 			plan?: undefined;
 	  }
 	| {
@@ -146,6 +151,7 @@ export type BlockSheetProps = { onClose: () => void } & (
 			workoutId?: undefined;
 			coach?: undefined;
 			athlete?: undefined;
+			coached?: undefined;
 	  }
 );
 
@@ -313,10 +319,19 @@ export function BlockSheet(props: BlockSheetProps) {
 		logMode?.kind === "new" ? logMode.templateBlock : undefined;
 	const fromPlannedSets =
 		templateBlock !== undefined && plannedSetBySet(templateBlock);
+	const coached = props.coached === true;
+	const coachedAthlete = coached ? loggedFor : null;
 	const lastTime = (exerciseId: string, chosen: Choices): LastTimeQuery =>
 		plan
 			? athletePerformanceQuery(plan.athlete.id, exerciseId, chosen)
-			: previousPerformanceQuery(exerciseId, workoutId, chosen, loggedFor?.id);
+			: coachedAthlete
+				? athletePerformanceQuery(coachedAthlete.id, exerciseId, chosen)
+				: previousPerformanceQuery(
+						exerciseId,
+						workoutId,
+						chosen,
+						loggedFor?.id,
+					);
 
 	const [saved, setSaved] = useState<Block | null>(
 		logMode?.kind === "edit" ? logMode.block : null,
@@ -1008,7 +1023,7 @@ export function BlockSheet(props: BlockSheetProps) {
 							</section>
 						) : null}
 
-						{grid.exercises.length > 0 && !athlete ? (
+						{grid.exercises.length > 0 && (!athlete || coached) ? (
 							<section
 								className="folded-threads"
 								aria-labelledby="block-comments-title"
