@@ -10,7 +10,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Stepper } from "@/components/Stepper";
-import { Sidebar } from "@/components/TabBar";
+import { Sidebar, TabBar } from "@/components/TabBar";
 import { Sheet } from "@/components/ui";
 import { tokenStore } from "@/lib/auth";
 import { APP_SCROLLER } from "@/lib/scroll";
@@ -86,15 +86,17 @@ describe("Sidebar", () => {
 		await renderRoute(Sidebar, "/side");
 
 		const nav = screen.getByRole("navigation", { name: "Navigation latérale" });
-		for (const label of [
-			"Accueil",
-			"Historique",
-			"Modèles",
-			"Exercices",
-			"Athlètes",
-		]) {
-			expect(nav).toHaveTextContent(label);
-		}
+		expect(
+			within(nav)
+				.getAllByRole("link")
+				.map((link) => link.textContent),
+		).toEqual([
+			"⌂Accueil",
+			"☰Historique",
+			"◫Modèles",
+			"↗Progression",
+			"◔Athlètes",
+		]);
 		expect(
 			await screen.findByRole("link", { name: "Comptes" }),
 		).toBeInTheDocument();
@@ -110,6 +112,38 @@ describe("Sidebar", () => {
 
 		expect(await screen.findByText(user.email)).toBeInTheDocument();
 		expect(screen.queryByRole("link", { name: "Comptes" })).toBeNull();
+	});
+});
+
+describe("TabBar", () => {
+	it("keeps five tabs, Progression in place of the exercises", async () => {
+		await renderRoute(TabBar, "/progress");
+
+		const nav = screen.getByRole("navigation", {
+			name: "Navigation principale",
+		});
+		expect(within(nav).getAllByRole("link")).toHaveLength(5);
+		expect(within(nav).queryByRole("link", { name: /Exercices/ })).toBeNull();
+		expect(
+			within(nav).getByRole("link", { name: /Progression/ }),
+		).toHaveAttribute("href", "/progress");
+		expect(
+			within(nav).getByRole("link", { name: /Progression/ }),
+		).toHaveAttribute("aria-current", "page");
+	});
+
+	it("lights Progression in the exercise catalogue it leads to", async () => {
+		await renderRoute(TabBar, "/exercises/e1");
+
+		const nav = screen.getByRole("navigation", {
+			name: "Navigation principale",
+		});
+		expect(
+			within(nav).getByRole("link", { name: /Progression/ }),
+		).toHaveAttribute("aria-current", "page");
+		expect(
+			within(nav).getByRole("link", { name: /Accueil/ }),
+		).not.toHaveAttribute("aria-current");
 	});
 });
 

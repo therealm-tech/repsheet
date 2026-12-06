@@ -1017,6 +1017,7 @@ async fn filtered_lists_take_the_shared_page_parameters(pool: PgPool) {
             "/v1/exercises/{exerciseId}/performances",
             vec!["athleteId", "beforeWorkoutId", "mode", "equipment", "grip"],
         ),
+        ("/v1/exercise-progressions", vec![]),
         ("/v1/workouts", vec!["athleteId"]),
         ("/v1/planned-sessions", vec!["athleteId"]),
         ("/v1/users", vec!["q"]),
@@ -5852,4 +5853,315 @@ async fn validates_labels(pool: PgPool) {
         )
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+}
+
+fn days_ago(days: u64) -> String {
+    (chrono::Utc::now().date_naive() - chrono::Days::new(days)).to_string()
+}
+
+/// Logs one block of `exercises` in a new workout `days` ago.
+async fn log_block(app: &TestApp, token: &str, days: u64, exercises: Value) {
+    let workout = new_workout(app, token, &days_ago(days)).await;
+    let (status, block) = app
+        .post(
+            &format!("/v1/workouts/{workout}/blocks"),
+            token,
+            json!({ "exercises": exercises }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED, "{block}");
+}
+
+fn loaded(kg: f64) -> Value {
+    json!([{ "round": 1, "reps": 5, "weightKg": kg }])
+}
+
+fn exercise_names(page: &Value) -> Vec<&str> {
+    page["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["exercise"]["name"].as_str().unwrap())
+        .collect()
+}
+
+/// A progression's points as `(day, value)`, oldest first.
+fn points_of(page: &Value, name: &str) -> Vec<(String, f64)> {
+    let item = page["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["exercise"]["name"] == name)
+        .unwrap_or_else(|| panic!("no progression for {name}"));
+    item["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| {
+            (
+                p["performedOn"].as_str().unwrap().to_owned(),
+                p["value"].as_f64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn lists_the_performed_exercises_most_recent_first(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.sign_up("alex@example.com").await;
+    let other = app.sign_up("sam@example.com").await;
+    let squat = app.exercise_id(&token, "Squat").await;
+    let bench = app.exercise_id(&token, "Développé couché").await;
+    let pulldown = app.exercise_id(&token, "Tirage vertical").await;
+    let dips = app.exercise_id(&token, "Dips").await;
+    log_block(
+        &app,
+        &token,
+        20,
+        json!([{ "exerciseId": pulldown, "sets": loaded(50.0) }]),
+    )
+    .await;
+    log_block(
+        &app,
+        &token,
+        10,
+        json!([{ "exerciseId": squat, "sets": loaded(100.0) }]),
+    )
+    .await;
+    log_block(
+        &app,
+        &token,
+        3,
+        json!([{ "exerciseId": bench, "sets": loaded(80.0) }]),
+    )
+    .await;
+    log_block(
+        &app,
+        &other,
+        1,
+        json!([{ "exerciseId": dips, "sets": [{ "round": 1, "reps": 12 }] }]),
+    )
+    .await;
+    let (status, _) = app
+        .put(
+            &format!("/v1/exercises/{squat}/labels"),
+            &token,
+            json!({ "labels": ["Jambes"] }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+
+    let (status, page) = app.get("/v1/exercise-progressions", &token).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(page["total"], 3, "only the exercises the user performed");
+    assert_eq!(
+        exercise_names(&page),
+        ["Développé couché", "Squat", "Tirage vertical"]
+    );
+    let squat_item = &page["items"][1];
+    assert_eq!(squat_item["labels"], json!(["Jambes"]));
+    assert_eq!(squat_item["lastPerformedOn"], days_ago(10));
+    assert_eq!(squat_item["exercise"]["load"], "required");
+    assert_eq!(squat_item["mode"], "reps");
+    assert_eq!(squat_item["equipment"], "barbell");
+    assert_eq!(squat_item["grip"], Value::Null);
+    assert_eq!(squat_item["blockKind"], "simple");
+    assert_eq!(squat_item["metric"], "load");
+
+    let (_, second) = app
+        .get("/v1/exercise-progressions?page=2&perPage=2", &token)
+        .await;
+    assert_eq!(second["total"], 3);
+    assert_eq!(exercise_names(&second), ["Tirage vertical"]);
+
+    let (_, theirs) = app.get("/v1/exercise-progressions", &other).await;
+    assert_eq!(exercise_names(&theirs), ["Dips"]);
+    assert_eq!(theirs["items"][0]["metric"], "reps");
+
+    let fresh = app.sign_up("new@example.com").await;
+    let (_, empty) = app.get("/v1/exercise-progressions", &fresh).await;
+    assert_eq!(empty["total"], 0);
+    assert_eq!(empty["items"], json!([]));
+
+    let (status, _) = app
+        .send(Method::GET, "/v1/exercise-progressions", None, None)
+        .await;
+    assert_eq!(status, StatusCode::UNAUTHORIZED);
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn progressions_compare_like_with_like(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.sign_up("alex@example.com").await;
+    let squat = app.exercise_id(&token, "Squat").await;
+    let bench = app.exercise_id(&token, "Développé couché").await;
+    let dips = app.exercise_id(&token, "Dips").await;
+    let pulldown = app.exercise_id(&token, "Tirage vertical").await;
+    let push_ups = app.exercise_id(&token, "Pompes").await;
+    let pull_ups = app.exercise_id(&token, "Tractions").await;
+    let rdl = app.exercise_id(&token, "Soulevé de terre roumain").await;
+
+    log_block(
+        &app,
+        &token,
+        12,
+        json!([{ "exerciseId": rdl, "equipment": "barbell", "sets": loaded(80.0) }]),
+    )
+    .await;
+    log_block(
+        &app,
+        &token,
+        6,
+        json!([{ "exerciseId": rdl, "equipment": "dumbbell", "sets": loaded(30.0) }]),
+    )
+    .await;
+    log_block(
+        &app,
+        &token,
+        30,
+        json!([{ "exerciseId": squat, "sets": loaded(100.0) }]),
+    )
+    .await;
+    log_block(
+        &app,
+        &token,
+        20,
+        json!([
+            { "exerciseId": squat, "sets": loaded(60.0) },
+            { "exerciseId": bench, "sets": loaded(40.0) },
+            { "exerciseId": dips, "sets": [{ "round": 1, "reps": 10 }] }
+        ]),
+    )
+    .await;
+    log_block(
+        &app,
+        &token,
+        5,
+        json!([{ "exerciseId": squat, "sets": [
+            { "round": 1, "reps": 5, "weightKg": 140.0, "warmup": true },
+            { "round": 2, "reps": 5, "weightKg": 105.0 }
+        ] }]),
+    )
+    .await;
+    log_block(
+        &app,
+        &token,
+        5,
+        json!([{ "exerciseId": squat, "sets": loaded(107.5) }]),
+    )
+    .await;
+
+    for (days, grip, kg) in [
+        (15, "pronation", 50.0),
+        (8, "supination", 60.0),
+        (2, "pronation", 55.0),
+    ] {
+        log_block(
+            &app,
+            &token,
+            days,
+            json!([{ "exerciseId": pulldown, "grip": grip, "sets": loaded(kg) }]),
+        )
+        .await;
+    }
+    log_block(
+        &app,
+        &token,
+        9,
+        json!([{ "exerciseId": push_ups, "mode": "reps", "sets": [{ "round": 1, "reps": 20 }] }]),
+    )
+    .await;
+    log_block(&app, &token, 4, json!([{ "exerciseId": push_ups, "mode": "time", "sets": [{ "round": 1, "durationSeconds": 60 }] }])).await;
+    log_block(
+        &app,
+        &token,
+        1,
+        json!([{ "exerciseId": pull_ups, "sets": [
+            { "round": 1, "reps": 10 },
+            { "round": 2, "reps": 8, "weightKg": 10.0 }
+        ] }]),
+    )
+    .await;
+
+    let (_, page) = app.get("/v1/exercise-progressions", &token).await;
+    assert_eq!(
+        points_of(&page, "Squat"),
+        [(days_ago(30), 100.0), (days_ago(5), 107.5)],
+        "simple blocks only, warm-ups left out, one point per day"
+    );
+    assert_eq!(
+        points_of(&page, "Tirage vertical"),
+        [(days_ago(15), 50.0), (days_ago(2), 55.0)],
+        "the grip of the latest performance only"
+    );
+    assert_eq!(
+        points_of(&page, "Soulevé de terre roumain"),
+        [(days_ago(6), 30.0)],
+        "the equipment of the latest performance only"
+    );
+    assert_eq!(
+        points_of(&page, "Pompes"),
+        [(days_ago(4), 60.0)],
+        "the mode of the latest performance only"
+    );
+    assert_eq!(
+        points_of(&page, "Tractions"),
+        [(days_ago(1), 10.0)],
+        "the most reps when the load is optional"
+    );
+    assert_eq!(
+        points_of(&page, "Développé couché"),
+        [(days_ago(20), 40.0)],
+        "a circuit compares with circuits"
+    );
+    let push_ups_item = page["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["exercise"]["name"] == "Pompes")
+        .unwrap();
+    assert_eq!(push_ups_item["mode"], "time");
+    assert_eq!(push_ups_item["metric"], "time");
+    let bench_item = page["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["exercise"]["name"] == "Développé couché")
+        .unwrap();
+    assert_eq!(bench_item["blockKind"], "circuit");
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn progressions_bound_their_points_to_a_window(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.sign_up("alex@example.com").await;
+    let squat = app.exercise_id(&token, "Squat").await;
+    for (days, kg) in [
+        (300, 80.0),
+        (200, 90.0),
+        (150, 95.0),
+        (50, 100.0),
+        (10, 102.5),
+    ] {
+        log_block(
+            &app,
+            &token,
+            days,
+            json!([{ "exerciseId": squat, "sets": loaded(kg) }]),
+        )
+        .await;
+    }
+
+    let (_, page) = app.get("/v1/exercise-progressions", &token).await;
+    assert_eq!(
+        points_of(&page, "Squat"),
+        [
+            (days_ago(300), 80.0),
+            (days_ago(150), 95.0),
+            (days_ago(50), 100.0),
+            (days_ago(10), 102.5)
+        ],
+        "the first point, the latest before the last 100 days, and every one since"
+    );
 }

@@ -1,6 +1,7 @@
 mod coaching;
 mod comments;
 mod exercise_labels;
+mod exercise_progressions;
 mod exercises;
 mod extract;
 mod invitations;
@@ -121,6 +122,7 @@ pub fn app(state: AppState) -> Router {
         .merge(tokens::routes())
         .merge(exercises::routes())
         .merge(exercise_labels::routes())
+        .merge(exercise_progressions::routes())
         .merge(workouts::routes())
         .merge(templates::routes())
         .merge(coaching::routes())

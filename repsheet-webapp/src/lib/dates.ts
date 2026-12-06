@@ -136,3 +136,35 @@ export function weekDays(now: Date, workoutDays: string[]): WeekDay[] {
 		};
 	});
 }
+
+const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
+
+const DAY_MS = 86_400_000;
+
+/** Whole calendar days from `from` to `to`, both "YYYY-MM-DD". */
+export function daysBetween(from: string, to: string): number {
+	return Math.round(
+		(parseDay(to).getTime() - parseDay(from).getTime()) / DAY_MS,
+	);
+}
+
+/** How long ago `day` was, as of `now`: "aujourd'hui", "il y a 3 j", "il y a 5 sem.", "il y a 2 mois". */
+export function formatAgo(day: string, now: string = today()): string {
+	const tag = intlTag();
+	let rtf = relativeFormats.get(tag);
+	if (!rtf) {
+		rtf = new Intl.RelativeTimeFormat(tag, { numeric: "auto", style: "short" });
+		relativeFormats.set(tag, rtf);
+	}
+	const days = Math.max(0, daysBetween(day, now));
+	if (days < 7) {
+		return rtf.format(-days, "day");
+	}
+	if (days < 60) {
+		return rtf.format(-Math.floor(days / 7), "week");
+	}
+	if (days < 365) {
+		return rtf.format(-Math.floor(days / 30), "month");
+	}
+	return rtf.format(-Math.floor(days / 365), "year");
+}

@@ -239,6 +239,19 @@ and 22 kg dumbbells, nor a supinated and a pronated row. The `grip` filter takes
 blocks with no grip recorded, which form a series of their own, while leaving it out lists every
 grip. The history still lists every performance, each with its mode, its equipment and its grip.
 
+**The Progression tab compares each exercise with its latest performance, in one request.**
+`GET /v1/exercise-progressions` lists the exercises the user performed, most recently performed
+first, each with one series: the blocks done in the mode, with the equipment and the grip (or no
+grip) of its latest performance, and in a block of the same kind, simple, superset or circuit, since
+a squat at 60 kg in a circuit says nothing about the 100 kg of a simple block. A point is the best
+working value of one day for the exercise's metric, the one the exercise page charts: the heaviest
+load for reps with a required load, otherwise the most reps, the longest time or the longest
+distance. Each series carries its first point, the latest one before the last 100 days and every one
+within them: at most one a day, so the page stays bounded however long the history, and enough for
+the client to compute the change over 4 weeks, 3 months or since the start, from the latest point
+before the period, and to class each exercise as up, steady, down or not done in it. Reading the
+performances of every exercise one by one would cost a request per exercise.
+
 **Weights are stored in kilograms.** The user's unit (`kg` or `lb`) is a display preference applied
 by the client; history stays consistent if the preference changes.
 

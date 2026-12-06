@@ -736,6 +736,88 @@ ol {
 	opacity: 0.5;
 }
 
+.trend-counters {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--space-2);
+}
+
+.trend-counter {
+	min-height: 56px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: var(--space-1);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-small);
+	background: var(--surface);
+}
+
+.trend-counter b {
+	font-size: var(--font-size-lg);
+	line-height: 1.1;
+}
+
+.trend-counter span {
+	max-width: 100%;
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-semibold);
+	color: var(--muted);
+	overflow-wrap: anywhere;
+	text-align: center;
+}
+
+.trend-counter.on {
+	border-color: var(--orange);
+	background: var(--orange-soft);
+}
+
+.progress-row {
+	gap: var(--space-3);
+}
+
+.progress-row.not-done {
+	opacity: 0.55;
+}
+
+.progress-name {
+	display: flex;
+	flex-direction: column;
+}
+
+.sparkline {
+	flex: none;
+	fill: none;
+	stroke: var(--muted);
+	stroke-width: 2;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
+.sparkline circle {
+	fill: var(--muted);
+	stroke: none;
+}
+
+.sparkline.up-line {
+	stroke: var(--orange);
+}
+
+.sparkline.up-line circle {
+	fill: var(--orange);
+}
+
+.progress-figures {
+	flex: none;
+	min-width: 72px;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	line-height: 1.25;
+	white-space: nowrap;
+}
+
 .auth {
 	max-width: 420px;
 	margin: 0 auto;

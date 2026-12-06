@@ -1,6 +1,6 @@
 import { afterEach, assert, describe, expect, it, vi } from "vitest";
 import { ApiError, UnexpectedResponseError } from "@/lib/api/client";
-import { api } from "@/lib/api/endpoints";
+import { allExerciseProgressions, api } from "@/lib/api/endpoints";
 import { tokenStore } from "@/lib/auth";
 import { logger } from "@/lib/logger";
 import { exercise, mockApi, page, user } from "./helpers";
@@ -122,5 +122,52 @@ describe("token storage", () => {
 		localStorage.setItem("repsheet.token", "{not json");
 		tokenStore.reload();
 		expect(tokenStore.get()).toBeNull();
+	});
+});
+
+describe("exercise progressions", () => {
+	const squat = {
+		exercise: exercise({ id: "e1", name: "Squat" }),
+		labels: ["Jambes"],
+		lastPerformedOn: "2026-12-01",
+		mode: "reps",
+		equipment: "barbell",
+		grip: null,
+		blockKind: "simple",
+		metric: "load",
+		points: [{ performedOn: "2026-12-01", value: 102.5 }],
+	};
+
+	it("reads every page, a hundred exercises at a time", async () => {
+		const calls = mockApi({
+			"GET /v1/exercise-progressions": (call) => ({
+				status: 200,
+				body: {
+					items: [{ ...squat, exercise: { ...squat.exercise, id: call.path } }],
+					page: call.path.includes("page=2") ? 2 : 1,
+					perPage: 100,
+					total: 101,
+				},
+			}),
+		});
+
+		const items = await allExerciseProgressions();
+		expect(items.map((item) => item.metric)).toEqual(["load", "load"]);
+		expect(calls.map((call) => call.path)).toEqual([
+			"/v1/exercise-progressions?page=1&perPage=100",
+			"/v1/exercise-progressions?page=2&perPage=100",
+		]);
+	});
+
+	it("rejects a progression measured in an unknown metric", async () => {
+		mockApi({
+			"GET /v1/exercise-progressions": () => ({
+				status: 200,
+				body: page([{ ...squat, metric: "speed" }]),
+			}),
+		});
+		await expect(api.exerciseProgressions()).rejects.toBeInstanceOf(
+			UnexpectedResponseError,
+		);
 	});
 });
