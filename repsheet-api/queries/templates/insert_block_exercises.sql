@@ -1,6 +1,7 @@
-INSERT INTO template_block_exercises (
-    template_block_id, position, exercise_id, mode, equipment, grip, target, note
-)
+INSERT INTO
+    template_block_exercises (
+        template_block_id, position, exercise_id, mode, equipment, grip, target, note
+    )
 SELECT
     $1 AS template_block_id,
     position,

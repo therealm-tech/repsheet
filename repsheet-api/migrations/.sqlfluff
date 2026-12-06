@@ -1,0 +1,4 @@
+# Applied migrations are immutable (sqlx checks their checksum), so the
+# indentation LT02 enforces since sqlfluff 4.6 cannot be applied to them.
+[sqlfluff]
+exclude_rules = RF04, LT02
