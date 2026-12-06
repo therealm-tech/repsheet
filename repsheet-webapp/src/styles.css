@@ -2174,3 +2174,79 @@ ol {
 	font-size: var(--font-size-sm);
 	line-height: 1.4;
 }
+
+/* A setting the coach turns on and off, such as whether a session was paid. */
+.switch-row {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	min-height: 44px;
+	padding: var(--space-3);
+	border-radius: var(--radius);
+	border: 1px solid var(--line);
+	background: var(--surface);
+	cursor: pointer;
+}
+
+.switch-row:has(:focus-visible) {
+	outline: 2px solid var(--orange);
+	outline-offset: 2px;
+}
+
+.switch-row.on {
+	border-color: var(--ok);
+	background: var(--ok-soft);
+}
+
+.switch {
+	display: flex;
+	flex: none;
+	width: 48px;
+	height: 28px;
+	padding: var(--space-1);
+	border-radius: 99px;
+	background: var(--line);
+}
+
+.switch::after {
+	content: "";
+	width: 20px;
+	height: 20px;
+	border-radius: 50%;
+	background: #fff;
+}
+
+.switch-row.on .switch {
+	justify-content: flex-end;
+	background: var(--ok);
+}
+
+.coached-by {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+}
+
+.unpaid-card {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	padding: var(--space-3);
+	border-radius: var(--radius);
+	border: 1px solid var(--orange);
+	background: var(--orange-soft);
+}
+
+.undo-bar {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	padding: var(--space-2) var(--space-3);
+	border-radius: var(--radius-small);
+	background: var(--surface-2);
+	font-size: var(--font-size-sm);
+}
+
+.hint {
+	margin-top: var(--space-1);
+}

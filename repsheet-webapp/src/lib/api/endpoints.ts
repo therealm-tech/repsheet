@@ -5,6 +5,8 @@ import {
 	AthleteSchema,
 	type BlockInput,
 	BlockSchema,
+	CoachedWorkoutSchema,
+	CoachingSchema,
 	CommentSchema,
 	CreatedInvitationSchema,
 	type CreateExerciseInput,
@@ -52,6 +54,7 @@ export const AthletePageSchema = pageOf(AthleteSchema);
 export const PlannedSessionPageSchema = pageOf(PlannedSessionSummarySchema);
 export const WorkoutDetailPageSchema = pageOf(WorkoutSchema);
 export const WorkoutSharePageSchema = pageOf(WorkoutShareSchema);
+export const CoachedWorkoutPageSchema = pageOf(CoachedWorkoutSchema);
 
 export interface PageParams {
 	page?: number;
@@ -268,6 +271,26 @@ export const api = {
 	unshareWorkout: (workoutId: string, coachId: string) =>
 		requestVoid("DELETE", `/workouts/${workoutId}/shares/${coachId}`),
 
+	setWorkoutCoach: (workoutId: string, coachId: string) =>
+		request("PUT", `/workouts/${workoutId}/coach`, CoachingSchema, {
+			body: { coachId },
+		}),
+	removeWorkoutCoach: (workoutId: string) =>
+		requestVoid("DELETE", `/workouts/${workoutId}/coach`),
+	updateWorkoutPayment: (workoutId: string, paid: boolean) =>
+		request("PUT", `/workouts/${workoutId}/payment`, CoachingSchema, {
+			body: { paid },
+		}),
+	coachedWorkouts: (
+		params: { athleteId?: string; paid?: boolean } & PageParams = {},
+	) =>
+		request("GET", "/coached-workouts", CoachedWorkoutPageSchema, {
+			query: {
+				...params,
+				paid: params.paid === undefined ? undefined : String(params.paid),
+			},
+		}),
+
 	createComment: (body: { blockExerciseId: string; text: string }) =>
 		request("POST", "/comments", CommentSchema, { body }),
 	updateComment: (id: string, text: string) =>
@@ -321,6 +344,7 @@ export const keys = {
 	workoutShares: (workoutId: string) => ["workoutShares", workoutId] as const,
 	sharedWorkouts: (athleteId: string) =>
 		["workouts", "shared", athleteId] as const,
+	coachedWorkouts: ["coachedWorkouts"] as const,
 };
 
 /**

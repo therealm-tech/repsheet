@@ -19,10 +19,12 @@ use crate::{
         exercises::{Chosen, EquipmentDto, ExerciseSummaryResponse, GripDto, ModeDto},
         extract::{Created, PathParams, ValidJson, ValidQuery, not_blank, trimmed},
         pagination::{PageQuery, PageResponse},
+        workout_coaching::{WorkoutCoachingResponse, coach_workout},
     },
     auth::AuthUser,
     db::{
         self,
+        workout_coaching::CoachingRow,
         workouts::{
             LoadedBlock, NewBlockExercise, NewWorkout, WorkoutChanges, WorkoutRow,
             WorkoutSummaryRow,
@@ -43,8 +45,9 @@ pub fn routes() -> ApiRouter<AppState> {
                     .summary("List workouts, newest first")
                     .description(
                         "Without `athleteId`, the caller's workouts. With it, the workouts \
-                         that athlete shared with the caller, who must be their coach (403 \
-                         otherwise), or all of them for a profile the caller manages.",
+                         that athlete shared with the caller or said the caller coached, \
+                         who must be their coach (403 otherwise), or all of them for a \
+                         profile the caller manages.",
                     )
             })
             .post_with(create, |op| {
@@ -56,7 +59,8 @@ pub fn routes() -> ApiRouter<AppState> {
                         "Usually logged after the session, possibly following a template \
                          or a planned session. Blocks are added afterwards, all at once or \
                          one by one. With `athleteId`, it is logged for a profile the caller \
-                         manages, who then writes it as their own.",
+                         manages, who then writes it as their own. `coachId` sets its \
+                         coach, as `PUT /v1/workouts/{workoutId}/coach` does.",
                     )
             }),
         )
@@ -70,7 +74,7 @@ pub fn routes() -> ApiRouter<AppState> {
                     .description(
                         "Readable by its owner and by the coach who manages the owner's \
                          profile, and by a coach the owner has while the workout is shared \
-                         with them or was logged from a session they planned.",
+                         with them, coached by them or logged from a session they planned.",
                     )
             })
             .put_with(update, |op| {
@@ -186,10 +190,17 @@ pub struct WorkoutSummaryResponse {
     pub performed_on: NaiveDate,
     pub duration_minutes: Option<i32>,
     pub block_count: i64,
+    /// The coach who coached the session, and whether they were paid. Null for
+    /// a session done alone, and for any coach but that one.
+    pub coaching: Option<WorkoutCoachingResponse>,
 }
 
 impl From<WorkoutSummaryRow> for WorkoutSummaryResponse {
     fn from(row: WorkoutSummaryRow) -> Self {
+        let coaching = row
+            .coach_id
+            .zip(row.paid)
+            .map(|(coach_id, paid)| CoachingRow { coach_id, paid }.into());
         Self {
             id: row.id,
             name: row.name,
@@ -197,6 +208,7 @@ impl From<WorkoutSummaryRow> for WorkoutSummaryResponse {
             performed_on: row.performed_on,
             duration_minutes: row.duration_minutes,
             block_count: row.block_count,
+            coaching,
         }
     }
 }
@@ -211,11 +223,18 @@ pub struct WorkoutResponse {
     /// The day the session took place on.
     pub performed_on: NaiveDate,
     pub duration_minutes: Option<i32>,
+    /// The coach who coached the session, and whether they were paid. Null for
+    /// a session done alone, and for any coach but that one.
+    pub coaching: Option<WorkoutCoachingResponse>,
     pub blocks: Vec<BlockResponse>,
 }
 
 impl WorkoutResponse {
-    pub(super) fn new(row: WorkoutRow, blocks: Vec<LoadedBlock>) -> Self {
+    pub(super) fn new(
+        row: WorkoutRow,
+        coaching: Option<CoachingRow>,
+        blocks: Vec<LoadedBlock>,
+    ) -> Self {
         Self {
             id: row.id,
             name: row.name,
@@ -223,6 +242,7 @@ impl WorkoutResponse {
             note: row.note,
             performed_on: row.performed_on,
             duration_minutes: row.duration_minutes,
+            coaching: coaching.map(Into::into),
             blocks: blocks.into_iter().map(Into::into).collect(),
         }
     }
@@ -297,6 +317,9 @@ pub struct CreateWorkoutRequest {
     pub performed_on: NaiveDate,
     #[validate(range(min = 1, max = 1440))]
     pub duration_minutes: Option<i32>,
+    /// One of the athlete's coaches, who coached the session; a session done
+    /// alone when omitted.
+    pub coach_id: Option<Uuid>,
 }
 
 #[derive(Deserialize, JsonSchema, Validate)]
@@ -411,8 +434,9 @@ pub struct UpdateBlockPositionRequest {
 #[derive(Deserialize, JsonSchema, Validate)]
 #[serde(rename_all = "camelCase")]
 pub struct ListWorkoutsQuery {
-    /// An athlete who has the caller as a coach, to list what they shared,
-    /// or every workout of a profile the caller manages.
+    /// An athlete who has the caller as a coach, to list what they shared or
+    /// said the caller coached, or every workout of a profile the caller
+    /// manages.
     pub athlete_id: Option<Uuid>,
 }
 
@@ -444,7 +468,7 @@ async fn list(
         None => None,
     };
     let (rows, total) = if let Some((athlete_id, Coached::Account)) = athlete {
-        let rows = db::workouts::list_shared(
+        let rows = db::workouts::list_for_coach(
             &mut *conn,
             athlete_id,
             user.id,
@@ -454,7 +478,7 @@ async fn list(
         .await?;
         (
             rows,
-            db::workouts::count_shared(&mut *conn, athlete_id, user.id).await?,
+            db::workouts::count_for_coach(&mut *conn, athlete_id, user.id).await?,
         )
     } else {
         let owner_id = athlete.map_or(user.id, |(athlete_id, _)| athlete_id);
@@ -473,16 +497,16 @@ async fn create(
     user: AuthUser,
     ValidJson(request): ValidJson<CreateWorkoutRequest>,
 ) -> AppResult<Created<WorkoutResponse>> {
-    let mut conn = state.pool.acquire().await?;
+    let mut tx = state.pool.begin().await?;
     let owner_id = match request.athlete_id {
         Some(athlete_id) => {
-            require_manager(&mut conn, &user, athlete_id).await?;
+            require_manager(&mut tx, &user, athlete_id).await?;
             athlete_id
         }
         None => user.id,
     };
     if let Some(template_id) = request.template_id
-        && db::templates::find(&mut *conn, template_id, owner_id)
+        && db::templates::find(&mut *tx, template_id, owner_id)
             .await?
             .is_none()
     {
@@ -497,11 +521,16 @@ async fn create(
         performed_on: request.performed_on,
         duration_minutes: request.duration_minutes,
     };
-    let row = db::workouts::insert(&mut *conn, owner_id, &workout).await?;
+    let row = db::workouts::insert(&mut *tx, owner_id, &workout).await?;
+    let coaching = match request.coach_id {
+        Some(coach_id) => Some(coach_workout(&mut tx, row.id, owner_id, coach_id).await?),
+        None => None,
+    };
+    tx.commit().await?;
     tracing::debug!(workout_id = %row.id, template_id = ?row.template_id, "workout created");
     Ok(Created {
         location: format!("/v1/workouts/{}", row.id),
-        body: WorkoutResponse::new(row, Vec::new()),
+        body: WorkoutResponse::new(row, coaching, Vec::new()),
     })
 }
 
@@ -514,9 +543,10 @@ async fn get(
     let row = db::workouts::find_readable(&mut *conn, path.workout_id, user.id)
         .await?
         .ok_or(AppError::NotFound)?;
+    let coaching = db::workout_coaching::find_visible(&mut *conn, row.id, user.id).await?;
     let blocks = db::workouts::list_blocks(&mut *conn, row.id).await?;
     let blocks = db::workouts::load_blocks(&mut conn, blocks, user.locale).await?;
-    Ok(Json(WorkoutResponse::new(row, blocks)))
+    Ok(Json(WorkoutResponse::new(row, coaching, blocks)))
 }
 
 async fn update(
@@ -536,9 +566,10 @@ async fn update(
         .await?
         .ok_or(AppError::NotFound)?;
     tracing::debug!(workout_id = %row.id, "workout updated");
+    let coaching = db::workout_coaching::find_visible(&mut *conn, row.id, user.id).await?;
     let blocks = db::workouts::list_blocks(&mut *conn, row.id).await?;
     let blocks = db::workouts::load_blocks(&mut conn, blocks, user.locale).await?;
-    Ok(Json(WorkoutResponse::new(row, blocks)))
+    Ok(Json(WorkoutResponse::new(row, coaching, blocks)))
 }
 
 async fn delete(
@@ -650,6 +681,7 @@ async fn update_block_position(
     let ids = db::workouts::lock_block_ids(&mut *tx, workout.id).await?;
     check_block_position(&ids, path.block_id, request.position)?;
     db::workouts::move_block(&mut *tx, path.block_id, workout.id, request.position).await?;
+    let coaching = db::workout_coaching::find_visible(&mut *tx, workout.id, user.id).await?;
     let blocks = db::workouts::list_blocks(&mut *tx, workout.id).await?;
     let blocks = db::workouts::load_blocks(&mut tx, blocks, user.locale).await?;
     tx.commit().await?;
@@ -659,7 +691,7 @@ async fn update_block_position(
         position = request.position,
         "block moved"
     );
-    Ok(Json(WorkoutResponse::new(workout, blocks)))
+    Ok(Json(WorkoutResponse::new(workout, coaching, blocks)))
 }
 
 /// Checks that `block_id` is one of `ids`, the blocks it moves among, and that

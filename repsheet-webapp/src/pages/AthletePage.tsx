@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { AthleteProfileForm, TitledSheet } from "@/components/AthleteProfile";
 import { DateIcon } from "@/components/DateIcon";
 import { lostAccess, NoLongerCoach } from "@/components/NoLongerCoach";
+import { PaymentTag } from "@/components/Payment";
 import { ShareActions } from "@/components/ShareActions";
 import { ConfirmButton, Empty, ErrorText, Sheet } from "@/components/ui";
 import { WorkoutForm } from "@/components/WorkoutForm";
@@ -212,7 +213,8 @@ function InviteCard({ athlete }: { athlete: Athlete }) {
 
 /**
  * One athlete, as their coach sees them: the sessions planned for them, and
- * the workouts they shared, or all those of a profile the coach manages.
+ * the workouts they shared or said the coach coached, or all those of a
+ * profile the coach manages.
  */
 export function AthletePage({ athleteId }: { athleteId: string }) {
 	const { t } = useTranslation();
@@ -252,6 +254,7 @@ export function AthletePage({ athleteId }: { athleteId: string }) {
 	const planned = sessions.data?.items ?? [];
 	const workouts = shared.data?.items ?? [];
 	const managed = athlete.data?.managed ?? false;
+	const unpaid = athlete.data?.unpaidWorkoutCount ?? 0;
 
 	return (
 		<main className="screen narrow">
@@ -333,15 +336,28 @@ export function AthletePage({ athleteId }: { athleteId: string }) {
 			</section>
 
 			<section className="stack-tight" aria-labelledby="shared-title">
-				<h2 id="shared-title" className="display section-title">
-					{managed ? t("athlete.done") : t("athlete.shared")}
-				</h2>
+				<div className="row">
+					<h2 id="shared-title" className="display section-title grow">
+						{managed ? t("athlete.done") : t("athlete.coachedOrShared")}
+					</h2>
+					{unpaid > 0 ? (
+						<Link
+							to="/athletes/unpaid"
+							search={{ athleteId }}
+							className="accent small"
+						>
+							{t("payment.link", { count: unpaid })}
+						</Link>
+					) : null}
+				</div>
 				{shared.isError ? (
 					<ErrorText>{t("athlete.loadFailed")}</ErrorText>
 				) : null}
 				{shared.isSuccess && workouts.length === 0 ? (
 					<Empty>
-						{managed ? t("athlete.doneEmpty") : t("athlete.sharedEmpty")}
+						{managed
+							? t("athlete.doneEmpty")
+							: t("athlete.coachedOrSharedEmpty")}
 					</Empty>
 				) : null}
 				{workouts.length > 0 ? (
@@ -368,7 +384,9 @@ export function AthletePage({ athleteId }: { athleteId: string }) {
 												.join(" · ")}
 										</span>
 									</span>
-									{managed ? null : (
+									{workout.coaching ? (
+										<PaymentTag paid={workout.coaching.paid} />
+									) : managed ? null : (
 										<span className="tag">{t("athlete.sharedTag")}</span>
 									)}
 								</Link>

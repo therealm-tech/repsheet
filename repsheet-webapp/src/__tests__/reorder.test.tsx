@@ -204,6 +204,7 @@ describe("reordering the blocks of a workout", () => {
 		note: null,
 		performedOn: "2026-11-12",
 		durationMinutes: null,
+		coaching: null,
 		blocks: [loggedBlock("b1", 1, bench), loggedBlock("b2", 2, squat)],
 	};
 
@@ -319,6 +320,7 @@ describe("reordering the blocks of a planned session", () => {
 					managed: false,
 					weightUnit: "kg",
 					linkedAt: "2026-11-03T10:00:00Z",
+					unpaidWorkoutCount: 0,
 				},
 			}),
 			"GET /v1/planned-sessions/p1": () => ({ status: 200, body: session }),

@@ -35,6 +35,7 @@ const marc: Athlete = {
 	managed: true,
 	weightUnit: "lb",
 	linkedAt: "2026-11-03T10:00:00Z",
+	unpaidWorkoutCount: 0,
 };
 
 const squat = exercise({ id: "e1", name: "Squat" });
@@ -133,6 +134,7 @@ const started: Workout = {
 	note: null,
 	performedOn: "2026-11-11",
 	durationMinutes: null,
+	coaching: null,
 	blocks: [
 		{
 			id: "b1",
@@ -378,6 +380,7 @@ describe("athletes without an account", () => {
 								templateId: "p1",
 								performedOn: "2026-11-11",
 								durationMinutes: 52,
+								coaching: null,
 								blockCount: 4,
 							},
 						])
@@ -399,6 +402,7 @@ describe("merging a profile into the athlete's account", () => {
 		managed: false,
 		weightUnit: "kg",
 		linkedAt: "2026-11-05T10:00:00Z",
+		unpaidWorkoutCount: 0,
 	};
 
 	it("merges once confirmed, then opens the account", async () => {

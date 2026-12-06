@@ -32,6 +32,7 @@ const paul: Athlete = {
 	managed: false,
 	weightUnit: "kg",
 	linkedAt: "2026-11-03T10:00:00Z",
+	unpaidWorkoutCount: 0,
 };
 const bench = exercise({ id: "e1", name: "Développé couché" });
 const dips = exercise({ id: "e2", name: "Dips", load: "optional" });
@@ -64,6 +65,7 @@ function workout(ownerComments: Comment[], dipsComments: Comment[]): Workout {
 		note: null,
 		performedOn: "2026-11-12",
 		durationMinutes: null,
+		coaching: null,
 		blocks: [
 			{
 				id: "b1",

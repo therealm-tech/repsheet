@@ -3522,6 +3522,266 @@ async fn removing_a_coach_removes_their_shares_for_good(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn athletes_say_which_coach_coached_a_workout(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (athlete, coach, athlete_id) = coached_athlete(&app).await;
+    let other_coach = app.sign_up("thomas@example.com").await;
+    app.post(
+        "/v1/users/me/coaches",
+        &athlete,
+        json!({ "email": "thomas@example.com" }),
+    )
+    .await;
+    let coach_id = app.user_id(&coach).await;
+    let other_coach_id = app.user_id(&other_coach).await;
+    let stranger = app.sign_up("sam@example.com").await;
+    let stranger_id = app.user_id(&stranger).await;
+
+    let (status, problem) = app
+        .post(
+            "/v1/workouts",
+            &athlete,
+            json!({ "name": "Push A", "performedOn": "2026-11-10", "coachId": stranger_id }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(field_paths(&problem), ["coachId"]);
+    let (_, alone) = app.get("/v1/workouts", &athlete).await;
+    assert_eq!(
+        alone["total"], 0,
+        "a rejected coach leaves no workout behind"
+    );
+
+    let (status, created) = app
+        .post(
+            "/v1/workouts",
+            &athlete,
+            json!({ "name": "Push A", "performedOn": "2026-11-10", "coachId": coach_id }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(
+        created["coaching"],
+        json!({ "coachId": coach_id, "paid": false })
+    );
+    let workout = created["id"].as_str().unwrap();
+    let workout_uri = format!("/v1/workouts/{workout}");
+    let coach_uri = format!("{workout_uri}/coach");
+    let coach_list = format!("/v1/workouts?athleteId={athlete_id}");
+
+    let (status, read) = app.get(&workout_uri, &coach).await;
+    assert_eq!(status, StatusCode::OK, "coaching grants the read");
+    assert_eq!(read["coaching"]["coachId"], coach_id.as_str());
+    let (_, listed) = app.get(&coach_list, &coach).await;
+    assert_eq!(listed["total"], 1);
+    assert_eq!(listed["items"][0]["coaching"]["paid"], false);
+    let (_, own) = app.get("/v1/workouts", &athlete).await;
+    assert_eq!(own["items"][0]["coaching"]["coachId"], coach_id.as_str());
+    assert_eq!(
+        app.get(&workout_uri, &other_coach).await.0,
+        StatusCode::NOT_FOUND
+    );
+
+    app.put(
+        &format!("{workout_uri}/shares/{other_coach_id}"),
+        &athlete,
+        json!(null),
+    )
+    .await;
+    let (_, shared) = app.get(&workout_uri, &other_coach).await;
+    assert_eq!(
+        shared["coaching"],
+        Value::Null,
+        "another coach's coaching stays theirs"
+    );
+    let (_, listed) = app.get(&coach_list, &other_coach).await;
+    assert_eq!(listed["items"][0]["coaching"], Value::Null);
+
+    assert_eq!(
+        app.put(&coach_uri, &coach, json!({ "coachId": coach_id }))
+            .await
+            .0,
+        StatusCode::NOT_FOUND,
+        "only the workout's writer says who coached it"
+    );
+    let (status, problem) = app
+        .put(&coach_uri, &athlete, json!({ "coachId": stranger_id }))
+        .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(field_paths(&problem), ["coachId"]);
+
+    let (status, switched) = app
+        .put(&coach_uri, &athlete, json!({ "coachId": other_coach_id }))
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        switched,
+        json!({ "coachId": other_coach_id, "paid": false })
+    );
+    assert_eq!(app.get(&workout_uri, &coach).await.0, StatusCode::NOT_FOUND);
+
+    assert_eq!(
+        app.delete(&coach_uri, &athlete).await,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        app.delete(&coach_uri, &athlete).await,
+        StatusCode::NO_CONTENT
+    );
+    let (_, alone) = app.get(&workout_uri, &athlete).await;
+    assert_eq!(alone["coaching"], Value::Null);
+    let (_, still_shared) = app.get(&workout_uri, &other_coach).await;
+    assert_eq!(
+        still_shared["coaching"],
+        Value::Null,
+        "the share outlives the coaching"
+    );
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn coaches_record_whether_they_were_paid(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (athlete, coach, athlete_id) = coached_athlete(&app).await;
+    let other_coach = app.sign_up("thomas@example.com").await;
+    app.post(
+        "/v1/users/me/coaches",
+        &athlete,
+        json!({ "email": "thomas@example.com" }),
+    )
+    .await;
+    let coach_id = app.user_id(&coach).await;
+    let mut workouts = Vec::new();
+    for day in ["2026-11-10", "2026-11-12"] {
+        let (_, created) = app
+            .post(
+                "/v1/workouts",
+                &athlete,
+                json!({ "name": "Push A", "performedOn": day, "coachId": coach_id }),
+            )
+            .await;
+        workouts.push(created["id"].as_str().unwrap().to_owned());
+    }
+    new_workout(&app, &athlete, "2026-11-14").await;
+    let payment_uri = format!("/v1/workouts/{}/payment", workouts[0]);
+    let unpaid = "/v1/coached-workouts?paid=false";
+    let athlete_uri = format!("/v1/users/me/athletes/{athlete_id}");
+
+    let (_, listed) = app.get(unpaid, &coach).await;
+    assert_eq!(listed["total"], 2);
+    assert_eq!(
+        listed["items"][0]["id"],
+        workouts[1].as_str(),
+        "newest first"
+    );
+    assert_eq!(listed["items"][0]["athleteId"], athlete_id.as_str());
+    let (_, linked) = app.get(&athlete_uri, &coach).await;
+    assert_eq!(linked["unpaidWorkoutCount"], 2);
+
+    for (caller, who) in [(&athlete, "the athlete"), (&other_coach, "another coach")] {
+        assert_eq!(
+            app.put(&payment_uri, caller, json!({ "paid": true }))
+                .await
+                .0,
+            StatusCode::NOT_FOUND,
+            "{who} records no payment"
+        );
+    }
+    let (status, paid) = app.put(&payment_uri, &coach, json!({ "paid": true })).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(paid, json!({ "coachId": coach_id, "paid": true }));
+    let (_, seen) = app
+        .get(&format!("/v1/workouts/{}", workouts[0]), &athlete)
+        .await;
+    assert_eq!(seen["coaching"]["paid"], true, "the athlete sees it paid");
+
+    let (_, listed) = app.get(unpaid, &coach).await;
+    assert_eq!(listed["total"], 1);
+    assert_eq!(listed["items"][0]["id"], workouts[1].as_str());
+    let (_, listed) = app.get("/v1/coached-workouts?paid=true", &coach).await;
+    assert_eq!(listed["total"], 1);
+    let (_, listed) = app
+        .get(
+            &format!("/v1/coached-workouts?athleteId={athlete_id}"),
+            &coach,
+        )
+        .await;
+    assert_eq!(listed["total"], 2);
+    let (_, linked) = app.get(&athlete_uri, &coach).await;
+    assert_eq!(linked["unpaidWorkoutCount"], 1);
+    let (_, athletes) = app.get("/v1/users/me/athletes", &coach).await;
+    assert_eq!(athletes["items"][0]["unpaidWorkoutCount"], 1);
+
+    let coach_uri = format!("/v1/workouts/{}/coach", workouts[0]);
+    let (_, kept) = app
+        .put(&coach_uri, &athlete, json!({ "coachId": coach_id }))
+        .await;
+    assert_eq!(kept["paid"], true, "the same coach keeps the payment");
+
+    assert_eq!(
+        app.delete(&format!("/v1/users/me/coaches/{coach_id}"), &athlete)
+            .await,
+        StatusCode::NO_CONTENT
+    );
+    let (_, listed) = app.get("/v1/coached-workouts", &coach).await;
+    assert_eq!(listed["total"], 0);
+    let (_, seen) = app
+        .get(&format!("/v1/workouts/{}", workouts[0]), &athlete)
+        .await;
+    assert_eq!(
+        seen["coaching"],
+        Value::Null,
+        "removing the coach ends their coaching"
+    );
+    app.post(
+        "/v1/users/me/coaches",
+        &athlete,
+        json!({ "email": "marie@example.com" }),
+    )
+    .await;
+    let (_, listed) = app.get("/v1/coached-workouts", &coach).await;
+    assert_eq!(listed["total"], 0, "a new link starts with nothing coached");
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn managers_record_what_their_profiles_paid(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (coach, athlete_id) = managed_athlete(&app).await;
+    let coach_id = app.user_id(&coach).await;
+    let (status, created) = app
+        .post(
+            "/v1/workouts",
+            &coach,
+            json!({
+                "athleteId": athlete_id,
+                "name": "Full body",
+                "performedOn": "2026-11-10",
+                "coachId": coach_id
+            }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CREATED);
+    assert_eq!(created["coaching"]["coachId"], coach_id.as_str());
+    let workout = created["id"].as_str().unwrap();
+
+    let (_, listed) = app
+        .get(&format!("/v1/workouts?athleteId={athlete_id}"), &coach)
+        .await;
+    assert_eq!(listed["items"][0]["coaching"]["paid"], false);
+    let (status, _) = app
+        .put(
+            &format!("/v1/workouts/{workout}/payment"),
+            &coach,
+            json!({ "paid": true }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK);
+    let (_, profile) = app
+        .get(&format!("/v1/users/me/athletes/{athlete_id}"), &coach)
+        .await;
+    assert_eq!(profile["unpaidWorkoutCount"], 0);
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
 async fn planned_sessions_plan_the_grip(pool: PgPool) {
     let app = TestApp::new(pool);
     let (athlete, coach, athlete_id) = coached_athlete(&app).await;

@@ -64,8 +64,9 @@ fn coach_routes() -> ApiRouter<AppState> {
                     .id("deleteCoach")
                     .summary("Remove a coach")
                     .description(
-                        "The coach loses access at once, and the workouts shared with them \
-                         are unshared. The sessions they planned stay the caller's.",
+                        "The coach loses access at once: the workouts shared with them are \
+                         unshared, and those they coached become workouts done alone. The \
+                         sessions they planned stay the caller's.",
                     )
             }),
         )
@@ -182,6 +183,8 @@ pub struct AthleteResponse {
     /// When this athlete added the caller as a coach, or when the caller
     /// created the profile.
     pub linked_at: DateTime<Utc>,
+    /// The athlete's workouts the caller coached and was not paid for yet.
+    pub unpaid_workout_count: i64,
 }
 
 impl From<AthleteRow> for AthleteResponse {
@@ -193,6 +196,7 @@ impl From<AthleteRow> for AthleteResponse {
             managed: row.managed,
             weight_unit: row.weight_unit.into(),
             linked_at: row.linked_at,
+            unpaid_workout_count: row.unpaid_workout_count,
         }
     }
 }
@@ -347,6 +351,7 @@ async fn delete_coach(
     let mut tx = state.pool.begin().await?;
     db::coaching::delete(&mut *tx, user.id, path.coach_id).await?;
     db::workout_shares::delete_for_coach(&mut *tx, user.id, path.coach_id).await?;
+    db::workout_coaching::delete_for_coach(&mut *tx, user.id, path.coach_id).await?;
     tx.commit().await?;
     tracing::info!(athlete_id = %user.id, coach_id = %path.coach_id, "coach removed");
     Ok(NoContent)

@@ -28,6 +28,7 @@ import { PlannedSessionPage } from "@/pages/PlannedSessionPage";
 import { SharedWorkoutPage } from "@/pages/SharedWorkoutPage";
 import { TemplateEditorPage } from "@/pages/TemplateEditorPage";
 import { TemplatesPage } from "@/pages/TemplatesPage";
+import { UnpaidPage } from "@/pages/UnpaidPage";
 import { WorkoutPage } from "@/pages/WorkoutPage";
 
 const rootRoute = createRootRoute({ component: Outlet });
@@ -151,6 +152,20 @@ const athletesRoute = createRoute({
 	component: AthletesPage,
 });
 
+const UnpaidSearchSchema = z.object({
+	athleteId: z.string().optional(),
+});
+
+const unpaidRoute = createRoute({
+	getParentRoute: () => appRoute,
+	path: "/athletes/unpaid",
+	validateSearch: (search) => UnpaidSearchSchema.parse(search),
+	component: function UnpaidRouteView() {
+		const { athleteId } = unpaidRoute.useSearch();
+		return <UnpaidPage key={athleteId ?? "all"} athleteId={athleteId} />;
+	},
+});
+
 const athleteRoute = createRoute({
 	getParentRoute: () => appRoute,
 	path: "/athletes/$athleteId",
@@ -226,6 +241,7 @@ export const routeTree = rootRoute.addChildren([
 		coachingRoute,
 		legacyAthleteRoute,
 		athletesRoute,
+		unpaidRoute,
 		athleteRoute,
 		plannedSessionRoute,
 		athleteWorkoutRoute,

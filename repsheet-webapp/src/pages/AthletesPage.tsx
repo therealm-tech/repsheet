@@ -62,18 +62,27 @@ function AthleteRow({ athlete, sessions, failed }: AthleteRowProps) {
 				{detail ? (
 					<span className="muted small line-block wrap">{detail}</span>
 				) : null}
+				{athlete.unpaidWorkoutCount > 0 ? (
+					<span className="accent small line-block">
+						{t("payment.athleteCount", { count: athlete.unpaidWorkoutCount })}
+					</span>
+				) : null}
 			</span>
 			{tag ? <span className={tag.className}>{tag.label}</span> : null}
 		</Link>
 	);
 }
 
-/** A coach's athletes, each with the next session planned for them or a flag that none is. */
+/**
+ * A coach's athletes, each with the next session planned for them or a flag
+ * that none is, and the sessions they coached that are still to be paid.
+ */
 export function AthletesPage() {
 	const { t } = useTranslation();
 	const athletes = useAthletes();
 	const items = athletes.data?.items ?? [];
 	const empty = athletes.isSuccess && items.length === 0;
+	const unpaid = items.reduce((sum, a) => sum + a.unpaidWorkoutCount, 0);
 	const sessions = useQueries({
 		queries: items.map((athlete) => ({
 			queryKey: [...keys.plannedSessions, athlete.id],
@@ -95,6 +104,16 @@ export function AthletesPage() {
 				<ErrorText>{t("athletes.loadFailed")}</ErrorText>
 			) : null}
 			{empty ? <Empty>{t("athletes.empty")}</Empty> : null}
+			{unpaid > 0 ? (
+				<Link to="/athletes/unpaid" className="unpaid-card">
+					<span className="strong grow">
+						{t("payment.summary", { count: unpaid })}
+					</span>
+					<span className="accent" aria-hidden="true">
+						›
+					</span>
+				</Link>
+			) : null}
 			{items.length > 0 ? (
 				<ul className="card list">
 					{items.map((athlete, index) => (

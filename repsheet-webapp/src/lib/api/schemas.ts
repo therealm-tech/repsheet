@@ -179,6 +179,13 @@ export const BlockSchema = z.object({
 });
 export type Block = z.infer<typeof BlockSchema>;
 
+/** The coach who coached a workout, and whether they were paid for it. */
+export const CoachingSchema = z.object({
+	coachId: z.string(),
+	paid: z.boolean(),
+});
+export type Coaching = z.infer<typeof CoachingSchema>;
+
 export const WorkoutSummarySchema = z.object({
 	id: z.string(),
 	name: z.string(),
@@ -186,6 +193,8 @@ export const WorkoutSummarySchema = z.object({
 	performedOn: z.string(),
 	durationMinutes: z.number().nullable(),
 	blockCount: z.number(),
+	/** Null for a workout done alone, and for any coach but its own. */
+	coaching: CoachingSchema.nullable(),
 });
 export type WorkoutSummary = z.infer<typeof WorkoutSummarySchema>;
 
@@ -196,9 +205,23 @@ export const WorkoutSchema = z.object({
 	note: z.string().nullable(),
 	performedOn: z.string(),
 	durationMinutes: z.number().nullable(),
+	/** Null for a workout done alone, and for any coach but its own. */
+	coaching: CoachingSchema.nullable(),
 	blocks: z.array(BlockSchema),
 });
 export type Workout = z.infer<typeof WorkoutSchema>;
+
+/** A workout as the coach who coached it lists it. */
+export const CoachedWorkoutSchema = z.object({
+	id: z.string(),
+	athleteId: z.string(),
+	name: z.string(),
+	performedOn: z.string(),
+	durationMinutes: z.number().nullable(),
+	blockCount: z.number(),
+	paid: z.boolean(),
+});
+export type CoachedWorkout = z.infer<typeof CoachedWorkoutSchema>;
 
 export const TemplateBlockSchema = z.object({
 	id: z.string(),
@@ -261,6 +284,8 @@ export const AthleteSchema = z.object({
 	managed: z.boolean(),
 	weightUnit: WeightUnitSchema,
 	linkedAt: z.string(),
+	/** The athlete's workouts the caller coached and was not paid for yet. */
+	unpaidWorkoutCount: z.number(),
 });
 export type Athlete = z.infer<typeof AthleteSchema>;
 
@@ -372,6 +397,8 @@ export interface CreateWorkoutInput {
 	templateId?: string;
 	performedOn: string;
 	durationMinutes?: number;
+	/** One of the athlete's coaches, who coached the session. */
+	coachId?: string;
 }
 
 export interface UpdateWorkoutInput {

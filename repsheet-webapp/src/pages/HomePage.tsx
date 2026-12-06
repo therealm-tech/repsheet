@@ -124,6 +124,11 @@ export function HomePage() {
 	const [choosingTemplate, setChoosingTemplate] = useState(false);
 	const [draft, setDraft] = useState<Draft | null>(null);
 	const [menuOpen, setMenuOpen] = useState(false);
+	const coaches = useQuery({
+		queryKey: [...keys.coaches, 1],
+		queryFn: () => api.coaches({ perPage: 100 }),
+		enabled: draft !== null,
+	});
 	const templates = useQuery({
 		queryKey: [...keys.templates, 1],
 		queryFn: () => api.templates({ perPage: 100 }),
@@ -350,11 +355,13 @@ export function HomePage() {
 							submitLabel={t("workoutForm.create")}
 							withNote={false}
 							defaultName={draft.templateId ? undefined : freeName}
+							coaches={coaches.data?.items ?? []}
 							initial={{
 								name: draft.name,
 								performedOn: today(),
 								durationMinutes: null,
 								note: null,
+								coachId: draft.planned?.author?.id ?? null,
 							}}
 							pending={start.isPending}
 							error={
@@ -378,6 +385,9 @@ export function HomePage() {
 								}
 								if (draft.templateId) {
 									body.templateId = draft.templateId;
+								}
+								if (values.coachId) {
+									body.coachId = values.coachId;
 								}
 								start.mutate(body);
 							}}

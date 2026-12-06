@@ -20,6 +20,7 @@ const marc: Athlete = {
 	managed: true,
 	weightUnit: "kg",
 	linkedAt: "2026-11-03T10:00:00Z",
+	unpaidWorkoutCount: 0,
 };
 
 const invitation: Invitation = {

@@ -31,6 +31,7 @@ const paul: Athlete = {
 	managed: false,
 	weightUnit: "kg",
 	linkedAt: "2026-11-03T10:00:00Z",
+	unpaidWorkoutCount: 0,
 };
 
 const lea: Athlete = {
@@ -40,6 +41,7 @@ const lea: Athlete = {
 	managed: false,
 	weightUnit: "kg",
 	linkedAt: "2026-11-03T10:00:00Z",
+	unpaidWorkoutCount: 0,
 };
 
 function inDays(days: number): string {
