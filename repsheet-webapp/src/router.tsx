@@ -25,6 +25,7 @@ import { HomePage } from "@/pages/HomePage";
 import { InvitePage } from "@/pages/InvitePage";
 import { LoginPage } from "@/pages/LoginPage";
 import { PlannedSessionPage } from "@/pages/PlannedSessionPage";
+import { ProgressPage } from "@/pages/ProgressPage";
 import { SharedWorkoutPage } from "@/pages/SharedWorkoutPage";
 import { TemplateEditorPage } from "@/pages/TemplateEditorPage";
 import { TemplatesPage } from "@/pages/TemplatesPage";
@@ -84,6 +85,12 @@ const workoutRoute = createRoute({
 		const { workoutId } = workoutRoute.useParams();
 		return <WorkoutPage key={workoutId} workoutId={workoutId} />;
 	},
+});
+
+const progressRoute = createRoute({
+	getParentRoute: () => appRoute,
+	path: "/progress",
+	component: ProgressPage,
 });
 
 const exercisesRoute = createRoute({
@@ -232,6 +239,7 @@ export const routeTree = rootRoute.addChildren([
 		homeRoute,
 		historyRoute,
 		workoutRoute,
+		progressRoute,
 		exercisesRoute,
 		exerciseRoute,
 		templatesRoute,

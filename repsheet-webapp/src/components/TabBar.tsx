@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AccountPanel } from "@/components/AccountPanel";
 import { Logo } from "@/components/Logo";
@@ -7,23 +7,38 @@ const NAV = [
 	{ to: "/", label: "nav.home", icon: "⌂", exact: true },
 	{ to: "/workouts", label: "nav.history", icon: "☰", exact: false },
 	{ to: "/templates", label: "nav.templates", icon: "◫", exact: false },
-	{ to: "/exercises", label: "nav.exercises", icon: "◎", exact: false },
+	{ to: "/progress", label: "nav.progress", icon: "↗", exact: false },
 	{ to: "/athletes", label: "nav.athletes", icon: "◔", exact: false },
 ] as const;
 
+/** Sections with no tab of their own, lighting the tab that leads to them. */
+const REACHED_FROM: Partial<Record<(typeof NAV)[number]["to"], string>> = {
+	"/progress": "/exercises",
+};
+
+const ACTIVE = { className: "on", "aria-current": "page" } as const;
+
 function NavLinks() {
 	const { t } = useTranslation();
-	return NAV.map((item) => (
-		<Link
-			key={item.to}
-			to={item.to}
-			activeOptions={{ exact: item.exact }}
-			activeProps={{ className: "on", "aria-current": "page" }}
-		>
-			<span aria-hidden="true">{item.icon}</span>
-			{t(item.label)}
-		</Link>
-	));
+	const pathname = useLocation({ select: (location) => location.pathname });
+	return NAV.map((item) => {
+		const section = REACHED_FROM[item.to];
+		const inSection =
+			section !== undefined &&
+			(pathname === section || pathname.startsWith(`${section}/`));
+		return (
+			<Link
+				key={item.to}
+				to={item.to}
+				activeOptions={{ exact: item.exact }}
+				activeProps={ACTIVE}
+				{...(inSection ? ACTIVE : {})}
+			>
+				<span aria-hidden="true">{item.icon}</span>
+				{t(item.label)}
+			</Link>
+		);
+	});
 }
 
 /** Bottom navigation on phones and tablets. */

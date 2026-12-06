@@ -32,6 +32,9 @@ on a planned exercise starts that thread.
   the exercise list and used to filter it, there and while building a block; nobody else sees them
 - Progression per exercise, mode, equipment and grip: max weight, most reps or longest set over
   time, records, full history (warm-up sets excluded)
+- A Progression tab listing every exercise you performed, latest first: its current value and its
+  change over 4 weeks, 3 months or since the start, with counters of those up, steady and down,
+  filtered by label or name; the exercise catalog opens from there
 - Templates built by hand or from a workout you already logged
 - Coaching: add your coaches' accounts; each plans sessions for you on given days, set by set and
   load by load, from your last time, and sends them once ready; they see how each one went, plus the

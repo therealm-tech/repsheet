@@ -15,6 +15,8 @@ import {
 	type Equipment,
 	ExerciseLabelSchema,
 	ExerciseLabelsSchema,
+	type ExerciseProgression,
+	ExerciseProgressionSchema,
 	ExerciseSchema,
 	type GripFilter,
 	InvitationSchema,
@@ -46,6 +48,7 @@ import { type Choices, gripFilter } from "@/lib/choices";
 export const UserPageSchema = pageOf(UserSchema);
 export const ExercisePageSchema = pageOf(ExerciseSchema);
 export const ExerciseLabelPageSchema = pageOf(ExerciseLabelSchema);
+export const ExerciseProgressionPageSchema = pageOf(ExerciseProgressionSchema);
 export const PerformancePageSchema = pageOf(PerformanceSchema);
 export const WorkoutPageSchema = pageOf(WorkoutSummarySchema);
 export const TemplatePageSchema = pageOf(TemplateSummarySchema);
@@ -119,6 +122,10 @@ export const api = {
 		}),
 	exerciseLabels: (params: PageParams = {}) =>
 		request("GET", "/exercise-labels", ExerciseLabelPageSchema, {
+			query: { ...params },
+		}),
+	exerciseProgressions: (params: PageParams = {}) =>
+		request("GET", "/exercise-progressions", ExerciseProgressionPageSchema, {
 			query: { ...params },
 		}),
 	performances: (
@@ -304,6 +311,7 @@ export const keys = {
 	exercises: (q: string, label: string | null = null, mine = false) =>
 		["exercises", q, label, mine] as const,
 	exerciseLabels: ["exerciseLabels"] as const,
+	exerciseProgressions: ["exerciseProgressions"] as const,
 	exercise: (id: string) => ["exercise", id] as const,
 	performances: (
 		id: string,
@@ -422,4 +430,26 @@ export function athletePerformanceQuery(
 			}),
 		staleTime: 60_000,
 	};
+}
+
+const PROGRESSIONS_PER_PAGE = 100;
+
+/** Every exercise the caller performed: one request, more past 100 exercises. */
+export async function allExerciseProgressions(): Promise<
+	ExerciseProgression[]
+> {
+	const items: ExerciseProgression[] = [];
+	for (let page = 1; ; page += 1) {
+		const result = await api.exerciseProgressions({
+			page,
+			perPage: PROGRESSIONS_PER_PAGE,
+		});
+		items.push(...result.items);
+		if (
+			result.items.length === 0 ||
+			page * PROGRESSIONS_PER_PAGE >= result.total
+		) {
+			return items;
+		}
+	}
 }

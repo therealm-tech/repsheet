@@ -159,6 +159,33 @@ export const PerformanceSchema = z.object({
 });
 export type Performance = z.infer<typeof PerformanceSchema>;
 
+/** What a progression point measures: kg, reps, seconds or meters. */
+export const MetricSchema = z.enum(["load", "reps", "time", "distance"]);
+export type Metric = z.infer<typeof MetricSchema>;
+
+export const ProgressionPointSchema = z.object({
+	performedOn: z.string(),
+	value: z.number(),
+});
+export type ProgressionPoint = z.infer<typeof ProgressionPointSchema>;
+
+/**
+ * An exercise the user performed and its progress, compared like with like:
+ * the points share the latest performance's mode, equipment, grip and block kind.
+ */
+export const ExerciseProgressionSchema = z.object({
+	exercise: ExerciseSummarySchema,
+	labels: z.array(z.string()),
+	lastPerformedOn: z.string(),
+	mode: ModeSchema,
+	equipment: EquipmentSchema,
+	grip: GripSchema.nullable(),
+	blockKind: BlockKindSchema,
+	metric: MetricSchema,
+	points: z.array(ProgressionPointSchema),
+});
+export type ExerciseProgression = z.infer<typeof ExerciseProgressionSchema>;
+
 export const BlockSchema = z.object({
 	id: z.string(),
 	position: z.number(),

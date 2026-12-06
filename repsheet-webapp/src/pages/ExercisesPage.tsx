@@ -1,4 +1,4 @@
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ExercisePicker } from "@/components/ExercisePicker";
 
@@ -8,7 +8,15 @@ export function ExercisesPage() {
 	return (
 		<main className="screen">
 			<header className="bar">
-				<h1 className="display page-title">{t("nav.exercises")}</h1>
+				<Link
+					to="/progress"
+					className="icon-button"
+					aria-label={t("progress.back")}
+				>
+					‹
+				</Link>
+				<h1 className="display page-title center grow">{t("nav.exercises")}</h1>
+				<span className="icon-spacer" />
 			</header>
 			<ExercisePicker
 				wide
