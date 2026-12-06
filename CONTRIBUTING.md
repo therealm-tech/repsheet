@@ -73,8 +73,8 @@ integration test gets a fresh database through `#[sqlx::test]`.
 task test
 ```
 
-`task test:api`, `task test:webapp` and `task test:chart` run one suite each, and pass what follows
-`--` to the test runner:
+`task test:api`, `task test:webapp`, `task test:chart` and `task test:release` run one suite each,
+and pass what follows `--` to the test runner:
 
 ```sh
 task test:api -- --test api logs_blocks_in_a_workout
@@ -175,20 +175,27 @@ of them false updates it in the same pull request.
 
 ## Releasing
 
-Releases are cut from an up-to-date `main` with `task release`, which runs
-[scripts/release.sh](scripts/release.sh), the only supported way: it bumps the Cargo workspace and
-the webapp, commits, tags `vX.Y.Z`, then asks before pushing.
+Releases are cut by the maintainer from an up-to-date `main` with `task release`, which runs
+[scripts/release.sh](scripts/release.sh), the only supported way. The first argument names the
+artefact, `app` or `chart`, followed by either an explicit semver version or one of `--major`,
+`--minor` and `--patch`; a bump flag is refused from a prerelease, which is cut with an explicit
+version. `--dry-run` prints the current and target versions, the commit subject and the tag, and
+changes nothing.
 
 ```sh
-task release -- 0.2.0
+task release -- app 0.2.0
+task release -- app --minor
 ```
 
-Pushing the tag runs the `release` workflow, which publishes the images and the GitHub release.
+The application release bumps the Cargo workspace and the webapp, commits, tags `vX.Y.Z`, then
+asks before pushing; the question defaults to No and is never asked without a terminal. Pushing the
+tag runs the `release` workflow, which publishes the images and the GitHub release.
 
 The Helm chart has its own version and its own `chart-X.Y.Z` tags, cut with the same script:
 
 ```sh
-task release -- --chart 0.2.0
+task release -- chart 0.2.0
+task release -- chart --patch --app-version 0.1.0
 ```
 
 It sets the chart's `version`, and its `appVersion` to the latest stable `vX.Y.Z` tag
@@ -196,3 +203,7 @@ It sets the chart's `version`, and its `appVersion` to the latest stable `vX.Y.Z
 `helm install --version` of the root README for a stable release, commits, tags `chart-X.Y.Z`, then
 asks before pushing. Pushing the tag runs the `chart` workflow, which publishes the chart; the
 application's images are released separately, from `vX.Y.Z` tags.
+
+The release workflows refuse a tag whose version differs from the committed one, so a tag made by
+hand fails instead of publishing a mislabelled artefact. The script's own tests
+(`task test:release`) only dry-run it and check its refusals, in a throwaway repository.
