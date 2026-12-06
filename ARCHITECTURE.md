@@ -117,6 +117,8 @@ erDiagram
     users ||--o{ coaching_links : "coaches through"
     workouts ||--o{ workout_shares : "shared through"
     users ||--o{ workout_shares : "reads (as coach)"
+    workouts ||--o| workout_coaching : "coached through"
+    users ||--o{ workout_coaching : "coaches"
     users ||--o{ workouts : logs
     templates ||--o{ template_blocks : "plans"
     template_blocks ||--o{ template_block_exercises : contains
@@ -176,6 +178,9 @@ erDiagram
 - A **workout share** (`workout_shares`) lets one of the athlete's coaches read one workout. Removing
   the coach deletes their shares, so adding them again starts with nothing shared; deleting the
   workout deletes its shares.
+- A **workout coaching** (`workout_coaching`) names the one coach who coached a workout, and whether
+  they were paid for it (`paid`). Naming another coach starts unpaid. Like a share, it goes when the
+  coach is removed or the workout deleted.
 - A **planned session** is a template with a `planned_on` day and an `author_id`, the coach who wrote
   it; it belongs to the athlete (`user_id`). Templates without a day form the template library.
   Deleting the author's account sets `author_id` to null and keeps the session. Its `sent_at` is null
@@ -338,18 +343,33 @@ may edit or delete it; it stays theirs when the coach is removed. Planned sessio
 plans with the exercises the athlete can use, the catalog and the athlete's own, since the athlete
 could not log an exercise private to the coach.
 
-**A coach sees what they planned and what the athlete shares, nothing else.** While linked, a coach
+**A coach sees what they planned, coached or were shared, nothing else.** While linked, a coach
 lists, reads, edits and deletes the planned sessions they wrote for the athlete, and reads the
 workouts logged from them, sets included: planning a session is what grants that read. Any other
 workout is private until the athlete shares it with that coach, one workout and one coach at a time,
-and the coach then reads it as they read an outcome, without editing it, though they comment on its
-exercises. The "last time" a coach plans from is read from those same workouts
+or names them as its coach, and the coach then reads it as they read an outcome, without editing it,
+though they comment on its exercises. The "last time" a coach plans from is read from those same workouts
 (`coach_reads_workout()` in SQL), so it can be older than the athlete's real last time: seeing more
 would be a grant the athlete never gave. The athlete's templates and
 exercises, the sessions another coach planned and the workouts logged from them stay private. Every
 read checks both the grant and the link, so removing a coach cuts both at once, and their shares are
 deleted with the link rather than kept dormant: adding the same coach back later shares nothing the
 athlete did not choose to share again.
+
+**Who coached a session is the writer's word; whether it was paid is the coach's.** A coach who does
+not plan still coaches sessions and gets paid for them, so the athlete names the coach on the workout
+(`PUT /v1/workouts/{id}/coach`, or `coachId` on creation), among their own coaches, and the coach
+alone records the payment (`PUT /v1/workouts/{id}/payment`). Both are resources of their own rather
+than fields of the workout: whoever writes the workout's details may not touch the payment, and the
+coach who records the payment may not change who coached. A session has one coach, so the coaching is
+one row per workout, and naming a coach grants them the read a share would, since a coach cannot
+bill a session they cannot see. A shared workout is not billed: athletes share sessions they did
+alone for an opinion, and those would fill the unpaid list. The coaching and its payment show to the
+workout's writer and to that coach only; another coach reading the workout through a share sees
+neither. A profile's sessions are coached by its manager, whom the client names on every workout it
+logs for it. The unpaid list (`/v1/coached-workouts?paid=false`) and each athlete's
+`unpaidWorkoutCount` cover the athletes the coach still coaches: removing a coach removes their
+coachings with the link, as it does their shares.
 
 **Labels belong to the user, not to the exercise.** A label says how one person organises their
 training (`programme A`, `knee-friendly`, the machines of their gym), so it is stored per user and
