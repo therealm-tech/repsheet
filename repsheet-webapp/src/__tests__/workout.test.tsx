@@ -293,7 +293,7 @@ describe("WorkoutPage", () => {
 		expect(screen.queryByRole("timer")).not.toBeInTheDocument();
 		expect(screen.queryByText(/Terminer|Reprendre/)).not.toBeInTheDocument();
 
-		expect(await screen.findByText("↑ +2,5 kg vs 15 oct.")).toBeInTheDocument();
+		expect(await screen.findByText("↑ +520 kg vs 15 oct.")).toBeInTheDocument();
 		expect(calls.find((c) => c.path.includes("/performances"))?.path).toContain(
 			"beforeWorkoutId=w1",
 		);
@@ -327,5 +327,97 @@ describe("WorkoutPage", () => {
 		await waitFor(() =>
 			expect(screen.queryByRole("form")).not.toBeInTheDocument(),
 		);
+	});
+});
+
+describe("comparing a block with last time", () => {
+	type Exercise = Workout["blocks"][number]["exercises"][number];
+	type Set = Exercise["sets"][number];
+
+	function set(fields: Partial<Set>): Set {
+		return {
+			round: 1,
+			reps: null,
+			weightKg: null,
+			durationSeconds: null,
+			distanceMeters: null,
+			warmup: false,
+			...fields,
+		};
+	}
+
+	async function compare(
+		exercise: Partial<Exercise["exercise"]>,
+		mode: Exercise["mode"],
+		sets: Set[],
+		before: Set[],
+	) {
+		const entry: Exercise = {
+			id: "be1",
+			exercise: {
+				id: "ex",
+				name: "Exercice",
+				modes: [mode],
+				defaultMode: mode,
+				load: "none",
+				equipment: ["bodyweight"],
+				defaultEquipment: "bodyweight",
+				grips: [],
+				defaultGrip: null,
+				unilateral: false,
+				...exercise,
+			},
+			mode,
+			equipment: "bodyweight",
+			grip: null,
+			comments: [],
+			sets,
+		};
+		const workout: Workout = {
+			...created,
+			blocks: [
+				{
+					id: "b1",
+					position: 1,
+					kind: "simple",
+					templateBlockId: null,
+					restSeconds: null,
+					exercises: [entry],
+				},
+			],
+		};
+		mockApi({
+			"GET /v1/users/me": () => ({ status: 200, body: user }),
+			"GET /v1/workouts/w1": () => ({ status: 200, body: workout }),
+			"GET /v1/exercises/ex/performances": () => ({
+				status: 200,
+				body: page([performance(before, "2026-09-23")]),
+			}),
+		});
+		await renderRoute(() => <WorkoutPage workoutId="w1" />, "/workouts/w1");
+	}
+
+	it("counts the reps of both sides of a unilateral bodyweight exercise", async () => {
+		await compare(
+			{ unilateral: true },
+			"reps",
+			[set({ reps: 5 }), set({ round: 2, reps: 5 })],
+			[set({ reps: 6 }), set({ round: 2, reps: 6 })],
+		);
+
+		expect(
+			await screen.findByText("↓ −4 reps vs 23 sept."),
+		).toBeInTheDocument();
+	});
+
+	it("adds the time of every working set", async () => {
+		await compare(
+			{ load: "optional" },
+			"time",
+			[set({ durationSeconds: 60 }), set({ round: 2, durationSeconds: 45 })],
+			[set({ durationSeconds: 45 }), set({ round: 2, durationSeconds: 45 })],
+		);
+
+		expect(await screen.findByText("↑ +15 s vs 23 sept.")).toBeInTheDocument();
 	});
 });

@@ -234,6 +234,14 @@ and 22 kg dumbbells, nor a supinated and a pronated row. The `grip` filter takes
 blocks with no grip recorded, which form a series of their own, while leaving it out lists every
 grip. The history still lists every performance, each with its mode, its equipment and its grip.
 
+**A block is compared with last time on its volume.** The heaviest set says nothing of a session
+that adds a round or reps at the same load, nor of one that drops the load to do more work. So a
+logged block is compared on the sum of its working sets: reps × kg when the exercise takes a load
+in `reps` mode, reps when it takes none, seconds in `time` mode and metres in `distance` mode, the
+load being then ignored. A unilateral exercise records each side's reps and load, so both sides
+count: the volume is the work actually done. The bodyweight is not recorded, so bodyweight reps carrying an extra load or an assistance have no
+volume and show no comparison. The best volume among an exercise's records follows the same rule.
+
 **Weights are stored in kilograms.** The user's unit (`kg` or `lb`) is a display preference applied
 by the client; history stays consistent if the preference changes.
 

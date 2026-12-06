@@ -31,7 +31,8 @@ import { useMe, useUnit } from "@/lib/hooks";
 import {
 	bestSet,
 	bestVolume,
-	type Metric,
+	formatDelta,
+	formatMetric,
 	metricFor,
 	progression,
 } from "@/lib/stats";
@@ -44,33 +45,6 @@ import {
 } from "@/lib/units";
 
 const HISTORY_SIZE = 100;
-
-function formatMetric(metric: Metric, value: number, unit: WeightUnit): string {
-	switch (metric) {
-		case "load":
-			return formatWeight(value, unit);
-		case "reps":
-			return i18n.t("cell.reps", { count: value });
-		case "time":
-			return formatDuration(value);
-		case "distance":
-			return formatDistance(value);
-	}
-}
-
-function formatDelta(metric: Metric, delta: number, unit: WeightUnit): string {
-	const sign = delta > 0 ? "+" : "−";
-	switch (metric) {
-		case "load":
-			return `${sign}${formatWeight(Math.abs(delta), unit)}`;
-		case "reps":
-			return `${sign}${formatNumber(Math.abs(delta))}`;
-		case "time":
-			return `${sign}${formatDuration(Math.abs(delta))}`;
-		case "distance":
-			return `${sign}${formatDistance(Math.abs(delta))}`;
-	}
-}
 
 /** One set as the history lists it: "60×8", "12 (+10)", "1 min", "500 m (24 kg)". */
 function formatSet(
@@ -204,7 +178,8 @@ export function ExerciseDetailPage({ exerciseId }: { exerciseId: string }) {
 		);
 		return set ? [{ mode: m, set }] : [];
 	});
-	const volume = metric === "load" ? bestVolume(inMode) : null;
+	const volume =
+		metric === "load" ? bestVolume(inMode, ex?.unilateral ?? false) : null;
 	const metricFormat = (v: number) => formatMetric(metric, v, unit);
 	const multiMode = modes.length > 1;
 	const multiEquipment = equipmentOptions.length > 1;

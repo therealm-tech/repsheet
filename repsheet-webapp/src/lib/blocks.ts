@@ -253,13 +253,6 @@ export function summarizeSets(
 	}
 }
 
-export function maxWorkingWeight(sets: WorkoutSet[]): number | null {
-	const values = sets.flatMap((s) =>
-		!s.warmup && s.weightKg !== null ? [s.weightKg] : [],
-	);
-	return values.length === 0 ? null : Math.max(...values);
-}
-
 export function roundCount(sets: WorkoutSet[]): number {
 	return sets.reduce((max, s) => Math.max(max, s.round), 0);
 }

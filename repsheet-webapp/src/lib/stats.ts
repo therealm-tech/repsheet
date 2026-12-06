@@ -1,4 +1,17 @@
-import type { Load, Mode, Performance, WorkoutSet } from "@/lib/api/schemas";
+import i18n from "@/i18n";
+import type {
+	Load,
+	Mode,
+	Performance,
+	WeightUnit,
+	WorkoutSet,
+} from "@/lib/api/schemas";
+import {
+	formatDistance,
+	formatDuration,
+	formatWeight,
+	round2,
+} from "@/lib/units";
 
 export interface Point {
 	date: string;
@@ -77,14 +90,67 @@ export function bestSet(
 	return best;
 }
 
-/** The largest tonnage (reps × kg over working sets) lifted in one performance. */
-export function bestVolume(performances: Performance[]): number | null {
-	const volumes = performances.map((p) =>
-		p.sets.reduce(
-			(sum, s) => (s.warmup ? sum : sum + (s.reps ?? 0) * (s.weightKg ?? 0)),
-			0,
-		),
+/**
+ * The work done over the working sets, in the metric's unit: reps × kg for a
+ * loaded exercise, reps, seconds or metres otherwise, both sides counted for a
+ * unilateral one. Null when there is nothing to count, or when bodyweight reps
+ * carry an extra load or an assistance: the bodyweight is not recorded, so
+ * neither can be added to it.
+ */
+export function volume(
+	metric: Metric,
+	unilateral: boolean,
+	sets: WorkoutSet[],
+): number | null {
+	const working = sets.filter((s) => !s.warmup);
+	if (metric === "reps" && working.some((s) => (s.weightKg ?? 0) !== 0)) {
+		return null;
+	}
+	const total = working.reduce(
+		(sum, s) =>
+			sum +
+			(metric === "load"
+				? (s.reps ?? 0) * (s.weightKg ?? 0)
+				: (metricValue(metric, s) ?? 0)),
+		0,
 	);
-	const max = Math.max(0, ...volumes);
-	return max > 0 ? max : null;
+	return total > 0 ? round2(total * (unilateral ? 2 : 1)) : null;
+}
+
+/** The largest tonnage lifted in one performance. */
+export function bestVolume(
+	performances: Performance[],
+	unilateral: boolean,
+): number | null {
+	const volumes = performances.flatMap((p) => {
+		const v = volume("load", unilateral, p.sets);
+		return v === null ? [] : [v];
+	});
+	return volumes.length === 0 ? null : Math.max(...volumes);
+}
+
+export function formatMetric(
+	metric: Metric,
+	value: number,
+	unit: WeightUnit,
+): string {
+	switch (metric) {
+		case "load":
+			return formatWeight(value, unit);
+		case "reps":
+			return i18n.t("cell.reps", { count: value });
+		case "time":
+			return formatDuration(value);
+		case "distance":
+			return formatDistance(value);
+	}
+}
+
+/** "+2,5 kg", "−15 s", "+3 reps": the sign always shown. */
+export function formatDelta(
+	metric: Metric,
+	delta: number,
+	unit: WeightUnit,
+): string {
+	return `${delta > 0 ? "+" : "−"}${formatMetric(metric, Math.abs(delta), unit)}`;
 }

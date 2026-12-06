@@ -4,7 +4,6 @@ import {
 	choicesSummary,
 	kindOf,
 	letter,
-	maxWorkingWeight,
 	summarizeSets,
 	unusualChoices,
 } from "@/lib/blocks";
@@ -153,16 +152,6 @@ describe("summaries per mode", () => {
 describe("helpers", () => {
 	it("letters exercises", () => {
 		expect([0, 1, 2].map(letter)).toEqual(["A", "B", "C"]);
-	});
-
-	it("finds the heaviest working set", () => {
-		expect(
-			maxWorkingWeight([
-				set(1, { weightKg: 80, warmup: true }),
-				set(2, { weightKg: 60 }),
-			]),
-		).toBe(60);
-		expect(maxWorkingWeight([set(1, { reps: 10 })])).toBeNull();
 	});
 });
 

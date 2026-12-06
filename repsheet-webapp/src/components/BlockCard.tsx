@@ -12,16 +12,12 @@ import type {
 	WeightUnit,
 	WorkoutSet,
 } from "@/lib/api/schemas";
-import {
-	letter,
-	maxWorkingWeight,
-	summarizeSets,
-	unusualChoices,
-} from "@/lib/blocks";
+import { letter, summarizeSets, unusualChoices } from "@/lib/blocks";
 import type { Choices } from "@/lib/choices";
 import { formatShortDay } from "@/lib/dates";
 import { useUnit } from "@/lib/hooks";
-import { formatNumber, kgToUnit } from "@/lib/units";
+import { formatDelta, metricFor, volume } from "@/lib/stats";
+import { kgToUnit } from "@/lib/units";
 
 /** The exercise's name, over the equipment and grip chosen where they depart from its defaults. */
 export function ExerciseName({
@@ -40,7 +36,10 @@ export function ExerciseName({
 	);
 }
 
-/** "+2,5 kg vs 14 oct." against the last time this exercise was done the same way before this workout. */
+/**
+ * "↑ +520 kg vs 14 oct.": the block's volume against the last time this
+ * exercise was done the same way before this workout.
+ */
 function Progress({
 	exercise,
 	chosen,
@@ -57,33 +56,33 @@ function Progress({
 	unit: WeightUnit;
 }) {
 	const { t } = useTranslation();
-	const current = maxWorkingWeight(sets);
+	const metric = metricFor(chosen.mode, exercise.load);
+	const current = volume(metric, exercise.unilateral, sets);
 	const performances = useQuery({
 		...previousPerformanceQuery(exercise.id, workoutId, chosen, athleteId),
-		enabled:
-			chosen.mode === "reps" &&
-			exercise.load === "required" &&
-			current !== null,
+		enabled: current !== null,
 	});
 	const previous = performances.data?.items[0];
-	const before = previous ? maxWorkingWeight(previous.sets) : null;
+	const before = previous
+		? volume(metric, exercise.unilateral, previous.sets)
+		: null;
 	if (current === null || before === null || !previous) {
 		return null;
 	}
-	const delta = kgToUnit(current, unit) - kgToUnit(before, unit);
+	const delta =
+		metric === "load"
+			? kgToUnit(current, unit) - kgToUnit(before, unit)
+			: current - before;
+	const date = formatShortDay(previous.performedOn);
 	if (delta === 0) {
-		return (
-			<div className="small muted">
-				= {formatShortDay(previous.performedOn)}
-			</div>
-		);
+		return <div className="small muted">= {date}</div>;
 	}
 	return (
 		<div className={delta > 0 ? "small up" : "small down"}>
-			{delta > 0 ? "↑ +" : "↓ "}
+			{delta > 0 ? "↑ " : "↓ "}
 			{t("block.versus", {
-				delta: `${formatNumber(delta)} ${unit}`,
-				date: formatShortDay(previous.performedOn),
+				delta: formatDelta(metric, current - before, unit),
+				date,
 			})}
 		</div>
 	);

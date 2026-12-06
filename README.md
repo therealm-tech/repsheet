@@ -31,7 +31,8 @@ on a planned exercise starts that thread.
 - Personal labels on any exercise (your programme, a body part, your gym's equipment), shown on
   the exercise list and used to filter it, there and while building a block; nobody else sees them
 - Progression per exercise, mode, equipment and grip: max weight, most reps or longest set over
-  time, records, full history (warm-up sets excluded)
+  time, records, full history (warm-up sets excluded); each logged block shows its volume against
+  last time
 - Templates built by hand or from a workout you already logged
 - Coaching: add your coaches' accounts; each plans sessions for you on given days, set by set and
   load by load, from your last time, and sends them once ready; they see how each one went, plus the
