@@ -114,3 +114,21 @@ jobs:
 
       - name: run the chart tests
         run: task test:chart
+
+  test-release:
+    name: test (release script)
+    runs-on: ubuntu-26.04
+    steps:
+      - name: check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: install the tools
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          cache: false
+          install_args: task
+
+      - name: run the release script tests
+        run: task test:release

@@ -34,11 +34,12 @@ tasks:
       - pre-commit run --all-files {{.CLI_ARGS}}
 
   test:
-    desc: Run the API, webapp and chart tests
+    desc: Run the API, webapp, chart and release script tests
     cmds:
       - task: test:api
       - task: test:webapp
       - task: test:chart
+      - task: test:release
 
   test:api:
     desc: Run the API tests against the Compose PostgreSQL
@@ -57,6 +58,11 @@ tasks:
     desc: Run the chart tests
     cmds:
       - untt --strict {{.CLI_ARGS}} charts/repsheet
+
+  test:release:
+    desc: Run the release script tests
+    cmds:
+      - scripts/release.test.sh
 
   coverage:
     desc: Run the API and webapp tests and measure their coverage
@@ -85,6 +91,7 @@ tasks:
       - cat repsheet-webapp/coverage/summary.txt
 
   release:
-    desc: Cut a release with scripts/release.sh (task release -- [--chart] VERSION)
+    desc: Bump, commit and tag a release, then ask before pushing
+    interactive: true
     cmds:
       - scripts/release.sh {{.CLI_ARGS}}
