@@ -263,3 +263,34 @@ export function maxWorkingWeight(sets: WorkoutSet[]): number | null {
 export function roundCount(sets: WorkoutSet[]): number {
 	return sets.reduce((max, s) => Math.max(max, s.round), 0);
 }
+
+/** One set as a history shows it: "60×8", "12 (+10)", "1 min", "500 m (24 kg)". */
+export function formatSet(
+	mode: Mode,
+	load: Load,
+	set: WorkoutSet,
+	unit: WeightUnit,
+): string {
+	const weight = set.weightKg === null ? null : kgToUnit(set.weightKg, unit);
+	const signed =
+		weight === null
+			? ""
+			: `${weight > 0 && load === "optional" ? "+" : ""}${formatNumber(weight)}`;
+	switch (mode) {
+		case "reps":
+			if (load === "required") {
+				return `${signed || "?"}×${set.reps ?? "?"}`;
+			}
+			return signed
+				? `${set.reps ?? "?"} (${signed})`
+				: String(set.reps ?? "?");
+		case "time":
+		case "distance": {
+			const main =
+				mode === "time"
+					? formatDuration(set.durationSeconds ?? 0)
+					: formatDistance(set.distanceMeters ?? 0);
+			return signed ? `${main} (${signed} ${unit})` : main;
+		}
+	}
+}

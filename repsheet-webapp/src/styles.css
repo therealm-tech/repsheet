@@ -727,15 +727,6 @@ ol {
 	padding: 0;
 }
 
-.warmup-set {
-	opacity: 0.55;
-}
-
-/* A performance counted in another mode than the one charted. */
-.list-item.other-mode {
-	opacity: 0.5;
-}
-
 .trend-counters {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1762,6 +1753,231 @@ ol {
 	fill: var(--orange);
 }
 
+.chart-superset {
+	fill: var(--surface);
+	stroke: var(--ink);
+	stroke-width: 2;
+	stroke-linejoin: round;
+}
+
+.chart-circuit {
+	fill: var(--surface);
+	stroke: var(--muted);
+	stroke-width: 2;
+}
+
+.chart-guide {
+	stroke: var(--ink);
+	stroke-opacity: 0.35;
+	stroke-dasharray: 2 3;
+}
+
+.chart-ring {
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 2;
+}
+
+.chart-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+	font-size: var(--font-size-xs);
+	color: var(--muted);
+}
+
+.chart-key {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space-1);
+}
+
+.filter-chips .chip {
+	min-height: 36px;
+	padding: 0 var(--space-3);
+	font-size: var(--font-size-sm);
+	border: 1px solid var(--line);
+	background: transparent;
+}
+
+.filter-chips .chip.on {
+	border-color: var(--orange);
+	background: var(--orange-soft);
+}
+
+/* The history grid: the day opens the workout, the values beside it select the performance. */
+.sessions {
+	padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
+.sessions-head,
+.session-line {
+	display: grid;
+	grid-template-columns: 4rem minmax(0, 1fr);
+	gap: var(--space-2);
+}
+
+.sessions-head {
+	grid-template-columns: 4rem minmax(0, 1fr) 4rem;
+	padding: var(--space-2) var(--space-1) 0;
+	color: var(--muted);
+	font-size: var(--font-size-xs);
+	font-weight: var(--weight-semibold);
+}
+
+.sessions-head .end {
+	text-align: right;
+}
+
+.sessions-month {
+	font-size: var(--font-size-md);
+	color: var(--muted);
+	padding: var(--space-3) var(--space-1) var(--space-1);
+}
+
+.session {
+	border-radius: var(--radius-small);
+}
+
+.session.selected {
+	background: var(--surface-2);
+}
+
+/* A performance off the charted series: another mode, equipment or grip. */
+.session.other-mode {
+	opacity: 0.5;
+}
+
+.session-day {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: center;
+	gap: var(--space-1);
+	min-height: 44px;
+	padding: var(--space-1);
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+}
+
+.session-date {
+	text-decoration: underline;
+	text-decoration-color: var(--muted);
+	text-underline-offset: 3px;
+}
+
+.session-day .tag {
+	padding: 0 var(--space-1);
+}
+
+.session-values {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 4rem;
+	gap: var(--space-2);
+	align-items: center;
+	min-height: 44px;
+	padding: var(--space-1);
+	border-radius: var(--radius-small);
+	text-align: left;
+}
+
+.session-sets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1);
+	min-width: 0;
+}
+
+.session-cell {
+	min-width: 3.5rem;
+	padding: var(--space-1);
+	border-radius: 8px;
+	text-align: center;
+	white-space: nowrap;
+	font-size: var(--font-size-sm);
+	background: var(--surface-2);
+}
+
+.session-cell.warmup {
+	background: transparent;
+	outline: 1px dashed var(--line);
+	outline-offset: -1px;
+	color: var(--muted);
+}
+
+.session-cell.record {
+	box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+/* The shade follows the value: the lowest shown at 10 % orange, the highest at 58 %. */
+.heat-0 {
+	background: color-mix(in srgb, var(--orange) 10%, transparent);
+}
+
+.heat-1 {
+	background: color-mix(in srgb, var(--orange) 20%, transparent);
+}
+
+.heat-2 {
+	background: color-mix(in srgb, var(--orange) 29%, transparent);
+}
+
+.heat-3 {
+	background: color-mix(in srgb, var(--orange) 39%, transparent);
+}
+
+.heat-4 {
+	background: color-mix(in srgb, var(--orange) 48%, transparent);
+}
+
+.heat-5 {
+	background: color-mix(in srgb, var(--orange) 58%, transparent);
+}
+
+.session-change {
+	text-align: right;
+	font-size: var(--font-size-sm);
+	font-weight: var(--weight-semibold);
+	color: var(--muted);
+	overflow-wrap: anywhere;
+}
+
+.session-change.up {
+	color: var(--ok);
+}
+
+.session-tags {
+	flex-wrap: wrap;
+	padding: 0 var(--space-1) var(--space-1);
+}
+
+.sessions-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2) var(--space-4);
+	font-size: var(--font-size-xs);
+	color: var(--muted);
+}
+
+.heat-swatch {
+	width: 40px;
+	height: 10px;
+	border-radius: 3px;
+	background: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--orange) 10%, transparent),
+		color-mix(in srgb, var(--orange) 58%, transparent)
+	);
+}
+
+.record-swatch {
+	width: 14px;
+	height: 14px;
+	border-radius: 4px;
+	box-shadow: inset 0 0 0 2px var(--ink);
+}
+
 .stats {
 	gap: var(--space-2);
 }
@@ -1888,12 +2104,17 @@ ol {
 	}
 
 	.list-item:hover .strong,
+	.session-day:hover .session-date,
 	.link-button:hover {
 		color: var(--orange);
 	}
 
 	.block:hover {
 		border-color: var(--muted);
+	}
+
+	.session:not(.selected) .session-values:hover {
+		background: var(--surface-2);
 	}
 
 	.cell:hover:not(.active) {

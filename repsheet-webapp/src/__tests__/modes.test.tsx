@@ -184,7 +184,7 @@ describe("exercise detail", () => {
 			name: "Série la plus longue",
 		});
 		expect(chart).toHaveTextContent("1 min");
-		expect(chart).toHaveTextContent("+15 s depuis le début");
+		expect(chart).toHaveTextContent("+15 s vs la précédente");
 		expect(screen.getByText("Record au temps").parentElement).toHaveTextContent(
 			"1 min",
 		);
@@ -193,11 +193,11 @@ describe("exercise detail", () => {
 		);
 		const history = within(
 			screen.getByRole("region", { name: "Historique" }),
-		).getAllByRole("link");
+		).getAllByRole("listitem");
 		expect(history).toHaveLength(3);
-		expect(history[0]).toHaveTextContent("1 min · 1 min · 50 s");
+		expect(history[0]).toHaveTextContent("1 min 1 min 50 s");
 		expect(history[1]).toHaveTextContent("En reps");
-		expect(history[1]).toHaveTextContent("20 · 20 · 18 reps");
+		expect(history[1]).toHaveTextContent("20 20 18");
 		expect(history[1]).toHaveClass("other-mode");
 		expect(history[0]).not.toHaveClass("other-mode");
 

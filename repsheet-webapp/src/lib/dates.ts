@@ -40,6 +40,11 @@ const FULL_DAY: Intl.DateTimeFormatOptions = {
 };
 const SHORT: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
 const MONTH: Intl.DateTimeFormatOptions = { month: "short" };
+const LONG_MONTH: Intl.DateTimeFormatOptions = { month: "long" };
+const LONG_MONTH_YEAR: Intl.DateTimeFormatOptions = {
+	month: "long",
+	year: "numeric",
+};
 const WEEKDAY_LETTER: Intl.DateTimeFormatOptions = { weekday: "narrow" };
 
 function capitalize(text: string): string {
@@ -81,6 +86,16 @@ export function formatShortDay(day: string): string {
 
 export function formatMonthOfDay(day: string): string {
 	return format(MONTH, "month").format(parseDay(day));
+}
+
+/** "Décembre", with its year outside the current one: "Décembre 2025". */
+export function formatMonth(day: string, now = new Date()): string {
+	const date = parseDay(day);
+	return capitalize(
+		date.getFullYear() === now.getFullYear()
+			? format(LONG_MONTH, "longMonth").format(date)
+			: format(LONG_MONTH_YEAR, "longMonthYear").format(date),
+	);
 }
 
 export function formatLongDay(date: Date): string {

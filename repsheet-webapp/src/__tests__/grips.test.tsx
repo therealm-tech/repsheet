@@ -408,10 +408,10 @@ describe("exercise detail", () => {
 		).toBeInTheDocument();
 		const chart = await screen.findByRole("region", { name: "Charge max" });
 		expect(chart).toHaveTextContent("52,5 kg");
-		expect(chart).toHaveTextContent("+2,5 kg depuis le début");
+		expect(chart).toHaveTextContent("+2,5 kg vs la précédente");
 		const history = within(
 			screen.getByRole("region", { name: "Historique" }),
-		).getAllByRole("link");
+		).getAllByRole("listitem");
 		expect(history).toHaveLength(4);
 		expect(history[1]).toHaveTextContent("Prise supination");
 		expect(history[1]).toHaveClass("other-mode");

@@ -187,7 +187,23 @@ export const fr = {
 		plus: "{{label}} plus",
 	},
 	chart: {
-		label: "Progression",
+		allBlocks: "Tous les blocs",
+		blocksShown: "Blocs affichés",
+		first: "1er",
+		firstOfKind: "1er en {{kind}}",
+		measureShown: "Mesure",
+		sameAsPrevious: "Comme la précédente",
+		selected: "{{measure}} · {{day}} · {{kind}}",
+		versusPrevious: "{{delta}} vs la précédente",
+	},
+	sessions: {
+		change: "Écart",
+		changeLegend: "Écart : vs la précédente du même type de bloc",
+		openWorkout: "Ouvrir la séance du {{day}}",
+		record: "record",
+		row: "{{day}} : {{sets}}, écart {{change}}",
+		session: "Séance",
+		sets: "Séries",
 	},
 	units: {
 		bodyweightShort: "PDC",
@@ -238,6 +254,27 @@ export const fr = {
 		load: "Charge max",
 		reps: "Reps max",
 		time: "Série la plus longue",
+	},
+	measures: {
+		best: {
+			distance: "Distance max",
+			load: "Charge",
+			reps: "Reps max",
+			time: "Durée max",
+		},
+		reps: "Reps",
+		volume: "Volume",
+	},
+	measureTitles: {
+		reps: "Reps au total",
+		volume: "Volume",
+	},
+	heat: {
+		distance: "plus foncé = plus loin",
+		load: "plus foncé = plus lourd",
+		reps: "plus foncé = plus de reps",
+		time: "plus foncé = plus long",
+		volume: "plus foncé = plus de volume",
 	},
 	equipment: {
 		barbell: "Barre",
@@ -307,7 +344,7 @@ export const fr = {
 		title: "Mes étiquettes",
 	},
 	exercise: {
-		back: "Retour aux exercices",
+		back: "Retour à la progression",
 		bestVolume: "Meilleur volume",
 		catalogTag: "Catalogue",
 		custom: "perso",
@@ -325,7 +362,6 @@ export const fr = {
 		perSide: "par côté",
 		record: "Record",
 		recordIn: "Record {{mode}}",
-		sinceStart: "{{delta}} depuis le début",
 		warmupShort: "éch.",
 	},
 	progress: {

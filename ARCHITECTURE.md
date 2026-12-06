@@ -252,6 +252,23 @@ the client to compute the change over 4 weeks, 3 months or since the start, from
 before the period, and to class each exercise as up, steady, down or not done in it. Reading the
 performances of every exercise one by one would cost a request per exercise.
 
+**An exercise's progress keeps its block kinds apart.** The same squat is heavier in a simple block
+than in a superset, and lighter still in a circuit, by design: drawn on one line, a circuit reads as
+a regression and two blocks on one day as two sessions. So the exercise page charts the simple
+blocks as a line and the supersets and circuits as markers of their own, over real dates, and each
+performance in its history grid is compared with the previous one of the same block kind, in the
+mode, with the equipment and the grip shown: the like-with-like rule of the Progression tab. The
+page opens on the latest performance's mode, equipment and grip with that performance selected, so
+it starts from the series the tab shows for the exercise. The page compares performances where the
+tab compares days: two blocks of one kind on the same day are two points on the page and one, the
+best, on the tab. The chart and the grid measure a performance one of three ways: its best
+working set in the exercise's metric, its total working reps, or its volume, the sum over its
+working sets of reps × kg for reps with a required load, and of the reps, the seconds or the metres
+otherwise, whatever extra load or assistance they carry. Total reps are offered only for reps with
+a required load: otherwise they are the volume already, and a time or distance exercise has none.
+Comparing on the best load, an equal load falls back on the total reps, so a session that adds reps
+at the same weight still shows as progress.
+
 **Weights are stored in kilograms.** The user's unit (`kg` or `lb`) is a display preference applied
 by the client; history stays consistent if the preference changes.
 

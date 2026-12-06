@@ -188,7 +188,23 @@ export const en: Catalog = {
 		plus: "{{label}} plus",
 	},
 	chart: {
-		label: "Progress",
+		allBlocks: "All blocks",
+		blocksShown: "Blocks shown",
+		first: "1st",
+		firstOfKind: "1st {{kind}}",
+		measureShown: "Measure",
+		sameAsPrevious: "Same as previous",
+		selected: "{{measure}} · {{day}} · {{kind}}",
+		versusPrevious: "{{delta}} vs previous",
+	},
+	sessions: {
+		change: "Change",
+		changeLegend: "Change: vs the previous one of the same block kind",
+		openWorkout: "Open the session of {{day}}",
+		record: "record",
+		row: "{{day}}: {{sets}}, change {{change}}",
+		session: "Session",
+		sets: "Sets",
 	},
 	units: {
 		bodyweightShort: "BW",
@@ -239,6 +255,27 @@ export const en: Catalog = {
 		load: "Heaviest load",
 		reps: "Most reps",
 		time: "Longest set",
+	},
+	measures: {
+		best: {
+			distance: "Max distance",
+			load: "Load",
+			reps: "Max reps",
+			time: "Longest",
+		},
+		reps: "Reps",
+		volume: "Volume",
+	},
+	measureTitles: {
+		reps: "Total reps",
+		volume: "Volume",
+	},
+	heat: {
+		distance: "darker = farther",
+		load: "darker = heavier",
+		reps: "darker = more reps",
+		time: "darker = longer",
+		volume: "darker = more volume",
 	},
 	equipment: {
 		barbell: "Barbell",
@@ -308,7 +345,7 @@ export const en: Catalog = {
 		title: "My labels",
 	},
 	exercise: {
-		back: "Back to exercises",
+		back: "Back to progress",
 		bestVolume: "Best volume",
 		catalogTag: "Catalog",
 		custom: "custom",
@@ -326,7 +363,6 @@ export const en: Catalog = {
 		perSide: "per side",
 		record: "Record",
 		recordIn: "Record {{mode}}",
-		sinceStart: "{{delta}} since the start",
 		warmupShort: "w-up",
 	},
 	progress: {

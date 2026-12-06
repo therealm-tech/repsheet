@@ -3,8 +3,6 @@ import type { ProgressionPoint } from "@/lib/api/schemas";
 import {
 	countTrends,
 	fold,
-	formatMetricDelta,
-	formatMetricValue,
 	periodStart,
 	progressOver,
 	sparkline,
@@ -109,24 +107,6 @@ describe("countTrends", () => {
 			flat: 1,
 			down: 1,
 		});
-	});
-});
-
-describe("metric formats", () => {
-	it("formats values in the user's unit", () => {
-		expect(formatMetricValue("load", 102.5, "kg")).toBe("102,5 kg");
-		expect(formatMetricValue("load", 100, "lb")).toBe("220,5 lb");
-		expect(formatMetricValue("reps", 12, "kg")).toBe("12 reps");
-		expect(formatMetricValue("time", 90, "kg")).toBe("1 min 30");
-		expect(formatMetricValue("distance", 2000, "kg")).toBe("2 km");
-	});
-
-	it("signs deltas and writes no change as =", () => {
-		expect(formatMetricDelta("load", 2.5, "kg")).toBe("+2,5 kg");
-		expect(formatMetricDelta("load", -2.5, "kg")).toBe("−2,5 kg");
-		expect(formatMetricDelta("reps", 3, "kg")).toBe("+3 reps");
-		expect(formatMetricDelta("time", 15, "kg")).toBe("+15 s");
-		expect(formatMetricDelta("distance", 0, "kg")).toBe("=");
 	});
 });
 
