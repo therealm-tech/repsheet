@@ -1,13 +1,24 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRoute,
+	createRouter,
+	Outlet,
+	RouterProvider,
+} from "@tanstack/react-router";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Workout } from "@/lib/api/schemas";
 import { toDay } from "@/lib/dates";
+import { HistoryPage } from "@/pages/HistoryPage";
 import { HomePage } from "@/pages/HomePage";
 import { WorkoutPage } from "@/pages/WorkoutPage";
 import {
 	bodyFields,
 	mockApi,
+	newClient,
 	page,
 	performance,
 	renderRoute,
@@ -327,5 +338,88 @@ describe("WorkoutPage", () => {
 		await waitFor(() =>
 			expect(screen.queryByRole("form")).not.toBeInTheDocument(),
 		);
+	});
+
+	describe("closing", () => {
+		async function renderApp(entries: string[]) {
+			const root = createRootRoute({ component: Outlet });
+			const history = createRoute({
+				getParentRoute: () => root,
+				path: "/workouts",
+				component: HistoryPage,
+			});
+			const session = createRoute({
+				getParentRoute: () => root,
+				path: "/workouts/$workoutId",
+				component: () => <WorkoutPage workoutId="w1" />,
+			});
+			const home = createRoute({
+				getParentRoute: () => root,
+				path: "/",
+				component: () => <p>Accueil chargé</p>,
+			});
+			const router = createRouter({
+				routeTree: root.addChildren([history, session, home]),
+				history: createMemoryHistory({ initialEntries: entries }),
+			});
+			render(
+				<QueryClientProvider client={newClient()}>
+					<RouterProvider router={router} />
+				</QueryClientProvider>,
+			);
+			await router.load();
+		}
+
+		function apiWithHistory() {
+			mockApi({
+				"GET /v1/users/me": () => ({ status: 200, body: user }),
+				"GET /v1/workouts": () => ({
+					status: 200,
+					body: page([
+						{
+							id: "w1",
+							name: "Push A",
+							templateId: null,
+							performedOn: "2026-10-22",
+							durationMinutes: 55,
+							blockCount: 1,
+						},
+					]),
+				}),
+				"GET /v1/workouts/w1": () => ({ status: 200, body: workout }),
+				"GET /v1/exercises/bench/performances": () => ({
+					status: 200,
+					body: page([]),
+				}),
+			});
+		}
+
+		it("returns to the history it was opened from", async () => {
+			apiWithHistory();
+			const ui = userEvent.setup();
+			await renderApp(["/workouts"]);
+
+			await ui.click(await screen.findByRole("link", { name: /Push A/ }));
+			await ui.click(
+				await screen.findByRole("button", { name: "Retour à l'accueil" }),
+			);
+
+			expect(
+				await screen.findByRole("heading", { name: "Historique" }),
+			).toBeInTheDocument();
+			expect(screen.queryByText("Accueil chargé")).not.toBeInTheDocument();
+		});
+
+		it("goes home when the session was opened directly", async () => {
+			apiWithHistory();
+			const ui = userEvent.setup();
+			await renderApp(["/workouts/w1"]);
+
+			await ui.click(
+				await screen.findByRole("button", { name: "Retour à l'accueil" }),
+			);
+
+			expect(await screen.findByText("Accueil chargé")).toBeInTheDocument();
+		});
 	});
 });

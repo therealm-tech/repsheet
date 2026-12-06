@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BlockCard, PlannedBlockCard } from "@/components/BlockCard";
@@ -40,6 +40,7 @@ export function WorkoutPage({
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
+	const router = useRouter();
 	const queryClient = useQueryClient();
 	const unit = useUnit(athlete?.weightUnit);
 	const meId = useMe().data?.id ?? "";
@@ -134,6 +135,22 @@ export function WorkoutPage({
 		},
 	});
 
+	// Back to the screen the session was opened from; a session opened
+	// directly (shared link, reload) has none, so it falls back to its owner's
+	// home.
+	function close() {
+		if (router.history.canGoBack()) {
+			router.history.back();
+		} else if (athlete) {
+			void navigate({
+				to: "/athletes/$athleteId",
+				params: { athleteId: athlete.id },
+			});
+		} else {
+			void navigate({ to: "/" });
+		}
+	}
+
 	if (workout.isPending) {
 		return (
 			<main className="screen">
@@ -172,24 +189,14 @@ export function WorkoutPage({
 	return (
 		<main className="screen with-fab">
 			<header className="bar">
-				{athlete ? (
-					<Link
-						to="/athletes/$athleteId"
-						params={{ athleteId: athlete.id }}
-						className="icon-button"
-						aria-label={t("coaching.back")}
-					>
-						✕
-					</Link>
-				) : (
-					<Link
-						to="/"
-						className="icon-button"
-						aria-label={t("common.backHome")}
-					>
-						✕
-					</Link>
-				)}
+				<button
+					type="button"
+					className="icon-button"
+					aria-label={athlete ? t("coaching.back") : t("common.backHome")}
+					onClick={close}
+				>
+					✕
+				</button>
 				<button
 					type="button"
 					className="workout-title"
