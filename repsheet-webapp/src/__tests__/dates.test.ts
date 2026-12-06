@@ -5,6 +5,7 @@ import {
 	formatAgo,
 	formatDay,
 	formatMinutes,
+	formatMonth,
 	formatShortDay,
 	parseDay,
 	toDay,
@@ -53,6 +54,14 @@ describe("calendar days west of UTC", () => {
 			"J",
 		]);
 		expect(week.find((d) => d.isToday)?.day).toBe("2026-10-22");
+	});
+});
+
+describe("formatMonth", () => {
+	it("names the month, with its year outside the current one", () => {
+		const now = new Date(2026, 11, 6);
+		expect(formatMonth("2026-11-12", now)).toBe("Novembre");
+		expect(formatMonth("2025-12-16", now)).toBe("Décembre 2025");
 	});
 });
 

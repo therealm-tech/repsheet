@@ -2,14 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CommentThread } from "@/components/CommentThread";
 import { ExerciseActions } from "@/components/ExerciseActions";
 import { ExerciseLabelsEditor } from "@/components/ExerciseLabels";
-import { LineChart } from "@/components/LineChart";
-import { Empty, ErrorText, KindTag, Segmented } from "@/components/ui";
+import { ChartLegend, ProgressChart } from "@/components/ProgressChart";
+import {
+	HEAT_LEVELS,
+	SessionGrid,
+	type SessionRow,
+} from "@/components/SessionGrid";
+import { Empty, ErrorText, Segmented } from "@/components/ui";
 import i18n from "@/i18n";
 import { api, keys } from "@/lib/api/endpoints";
 import type {
+	BlockKind,
 	Equipment,
 	GripFilter,
 	Load,
@@ -20,88 +25,34 @@ import type {
 import {
 	describeExercise,
 	equipmentLabel,
+	formatSet,
 	gripLabel,
 	gripTag,
+	kindLabel,
 	modeIn,
 	modeInLower,
 } from "@/lib/blocks";
 import { gripFilter } from "@/lib/choices";
-import { formatDay } from "@/lib/dates";
+import { formatShortDay } from "@/lib/dates";
 import { useMe, useUnit } from "@/lib/hooks";
 import {
 	bestSet,
 	bestVolume,
-	type Metric,
+	type Change,
+	formatDelta,
+	formatMetric,
+	kindsOf,
+	type Measure,
+	measureAll,
+	measureMetric,
+	measuresFor,
+	measureValue,
 	metricFor,
-	progression,
+	recordSets,
 } from "@/lib/stats";
-import {
-	formatDistance,
-	formatDuration,
-	formatNumber,
-	formatWeight,
-	kgToUnit,
-} from "@/lib/units";
+import { formatWeight, kgToUnit } from "@/lib/units";
 
 const HISTORY_SIZE = 100;
-
-function formatMetric(metric: Metric, value: number, unit: WeightUnit): string {
-	switch (metric) {
-		case "load":
-			return formatWeight(value, unit);
-		case "reps":
-			return i18n.t("cell.reps", { count: value });
-		case "time":
-			return formatDuration(value);
-		case "distance":
-			return formatDistance(value);
-	}
-}
-
-function formatDelta(metric: Metric, delta: number, unit: WeightUnit): string {
-	const sign = delta > 0 ? "+" : "−";
-	switch (metric) {
-		case "load":
-			return `${sign}${formatWeight(Math.abs(delta), unit)}`;
-		case "reps":
-			return `${sign}${formatNumber(Math.abs(delta))}`;
-		case "time":
-			return `${sign}${formatDuration(Math.abs(delta))}`;
-		case "distance":
-			return `${sign}${formatDistance(Math.abs(delta))}`;
-	}
-}
-
-/** One set as the history lists it: "60×8", "12 (+10)", "1 min", "500 m (24 kg)". */
-function formatSet(
-	mode: Mode,
-	load: Load,
-	set: WorkoutSet,
-	unit: WeightUnit,
-): string {
-	const weight = set.weightKg === null ? null : kgToUnit(set.weightKg, unit);
-	const signed =
-		weight === null
-			? ""
-			: `${weight > 0 && load === "optional" ? "+" : ""}${formatNumber(weight)}`;
-	switch (mode) {
-		case "reps":
-			if (load === "required") {
-				return `${signed || "?"}×${set.reps ?? "?"}`;
-			}
-			return signed
-				? `${set.reps ?? "?"} (${signed})`
-				: String(set.reps ?? "?");
-		case "time":
-		case "distance": {
-			const main =
-				mode === "time"
-					? formatDuration(set.durationSeconds ?? 0)
-					: formatDistance(set.distanceMeters ?? 0);
-			return signed ? `${main} (${signed} ${unit})` : main;
-		}
-	}
-}
 
 /** A record spells out bare reps ("25 reps"), which a history line leaves implicit. */
 function formatRecord(
@@ -131,6 +82,42 @@ function shownFirst<T>(
 	return latest !== undefined && options.includes(latest) ? latest : fallback;
 }
 
+/** "+2,5 kg", "=", "1er": a change as the grid's last column shows it. */
+function formatChange(change: Change, unit: WeightUnit): string {
+	switch (change.kind) {
+		case "first":
+			return i18n.t("chart.first");
+		case "same":
+			return "=";
+		case "delta":
+			return formatDelta(change.metric, change.delta, unit);
+	}
+}
+
+/** The same change, spelled out under the selected performance's value. */
+function describeChange(
+	change: Change,
+	kind: BlockKind,
+	unit: WeightUnit,
+): string {
+	switch (change.kind) {
+		case "first":
+			return i18n.t("chart.firstOfKind", {
+				kind: kindLabel(kind).toLocaleLowerCase(),
+			});
+		case "same":
+			return i18n.t("chart.sameAsPrevious");
+		case "delta":
+			return i18n.t("chart.versusPrevious", {
+				delta: formatDelta(change.metric, change.delta, unit),
+			});
+	}
+}
+
+function isUp(change: Change): boolean {
+	return change.kind === "delta" && change.delta > 0;
+}
+
 export function ExerciseDetailPage({ exerciseId }: { exerciseId: string }) {
 	const { t } = useTranslation();
 	const unit = useUnit();
@@ -148,12 +135,15 @@ export function ExerciseDetailPage({ exerciseId }: { exerciseId: string }) {
 		null,
 	);
 	const [chosenGrip, setChosenGrip] = useState<GripFilter | null>(null);
+	const [chosenMeasure, setChosenMeasure] = useState<Measure | null>(null);
+	const [chosenKind, setChosenKind] = useState<BlockKind | null>(null);
+	const [selectedId, setSelectedId] = useState<string | null>(null);
 
 	if (exercise.isError) {
 		return (
 			<main className="screen">
 				<ErrorText>{t("exercise.notFound")}</ErrorText>
-				<Link to="/exercises">{t("exercise.back")}</Link>
+				<Link to="/progress">{t("exercise.back")}</Link>
 			</main>
 		);
 	}
@@ -194,9 +184,6 @@ export function ExerciseDetailPage({ exerciseId }: { exerciseId: string }) {
 	);
 	const inMode = comparable.filter((p) => p.mode === mode);
 	const metric = metricFor(mode, load);
-	const points = progression(metric, inMode);
-	const last = points[points.length - 1];
-	const first = points[0];
 	const records = [mode, ...modes.filter((m) => m !== mode)].flatMap((m) => {
 		const set = bestSet(
 			metricFor(m, load),
@@ -204,17 +191,90 @@ export function ExerciseDetailPage({ exerciseId }: { exerciseId: string }) {
 		);
 		return set ? [{ mode: m, set }] : [];
 	});
-	const volume = metric === "load" ? bestVolume(inMode) : null;
-	const metricFormat = (v: number) => formatMetric(metric, v, unit);
+	const bestTonnage = metric === "load" ? bestVolume(inMode) : null;
 	const multiMode = modes.length > 1;
 	const multiEquipment = equipmentOptions.length > 1;
 	const multiGrip = gripOptions.length > 1;
+
+	const measures = inMode.length > 0 ? measuresFor(metric) : [];
+	const measure =
+		chosenMeasure !== null && measures.includes(chosenMeasure)
+			? chosenMeasure
+			: "best";
+	const valueMetric = measureMetric(measure, metric);
+	const measureTitle =
+		measure === "best" ? t(`metrics.${metric}`) : t(`measureTitles.${measure}`);
+	const kinds = kindsOf(items);
+	const kind =
+		chosenKind !== null && kinds.includes(chosenKind) ? chosenKind : null;
+	const shown = items.filter((p) => kind === null || p.blockKind === kind);
+	// Each performance is compared with the previous one of its kind, whatever the filter shows.
+	const measured = measureAll(measure, metric, inMode).filter(
+		(m) => kind === null || m.performance.blockKind === kind,
+	);
+	const byId = new Map(measured.map((m) => [m.performance.blockExerciseId, m]));
+	const selected =
+		(selectedId === null ? undefined : byId.get(selectedId)) ?? measured[0];
+	const points = measured
+		.map((m) => ({
+			id: m.performance.blockExerciseId,
+			date: m.performance.performedOn,
+			kind: m.performance.blockKind,
+			value: valueMetric === "load" ? kgToUnit(m.value, unit) : m.value,
+		}))
+		.reverse();
+	const chartKinds = kindsOf(measured.map((m) => m.performance));
+	const recorded =
+		measure === "best" ? recordSets(metric, inMode) : new Set<WorkoutSet>();
+
+	const charted = new Set(inMode.map((p) => p.blockExerciseId));
+	const cellValue = (set: WorkoutSet) => measureValue(measure, metric, [set]);
+	const heated = shown
+		.filter((p) => charted.has(p.blockExerciseId))
+		.flatMap((p) =>
+			p.sets.flatMap((s) => {
+				const value = cellValue(s);
+				return value === null ? [] : [value];
+			}),
+		);
+	const low = Math.min(...heated);
+	const high = Math.max(...heated);
+	const heat = (value: number) =>
+		high === low
+			? Math.floor(HEAT_LEVELS / 2)
+			: Math.round(((value - low) / (high - low)) * (HEAT_LEVELS - 1));
+	const rows: SessionRow[] = shown.map((p) => {
+		const inSeries = charted.has(p.blockExerciseId);
+		const entry = byId.get(p.blockExerciseId);
+		return {
+			performance: p,
+			cells: p.sets.map((s) => {
+				const value = inSeries ? cellValue(s) : null;
+				return {
+					key: `round-${s.round}`,
+					text: formatSet(p.mode, load, s, unit),
+					warmup: s.warmup,
+					heat: value === null ? null : heat(value),
+					record: recorded.has(s),
+				};
+			}),
+			tags: [
+				...(p.mode !== mode ? [modeIn(p.mode)] : []),
+				...(p.equipment !== equipment ? [equipmentLabel(p.equipment)] : []),
+				...(gripFilter(p.grip) !== grip ? [gripTag(p.grip)] : []),
+			],
+			change: entry
+				? { text: formatChange(entry.change, unit), up: isUp(entry.change) }
+				: null,
+			selectable: entry !== undefined,
+		};
+	});
 
 	return (
 		<main className="screen">
 			<header className="bar">
 				<Link
-					to="/exercises"
+					to="/progress"
 					className="icon-button"
 					aria-label={t("exercise.back")}
 				>
@@ -228,8 +288,12 @@ export function ExerciseDetailPage({ exerciseId }: { exerciseId: string }) {
 					{ex ? (
 						<p className="muted small">{describeExercise(ex).join(" · ")}</p>
 					) : null}
-					{ex ? <ExerciseLabelsEditor key={ex.id} exercise={ex} /> : null}
-					{ex ? <ExerciseActions key={ex.id} exercise={ex} /> : null}
+					{ex ? (
+						<ExerciseLabelsEditor key={`labels-${ex.id}`} exercise={ex} />
+					) : null}
+					{ex ? (
+						<ExerciseActions key={`actions-${ex.id}`} exercise={ex} />
+					) : null}
 
 					{multiMode ? (
 						<Segmented
@@ -268,34 +332,77 @@ export function ExerciseDetailPage({ exerciseId }: { exerciseId: string }) {
 						<Empty>{t("exercise.noSets")}</Empty>
 					) : null}
 
-					{last && first ? (
-						<section
-							className="card chart-card"
-							aria-label={t(`metrics.${metric}`)}
+					{measures.length > 1 ? (
+						<Segmented
+							label={t("chart.measureShown")}
+							value={measure}
+							onChange={setChosenMeasure}
+							options={measures.map((m) => ({
+								value: m,
+								label:
+									m === "best"
+										? t(`measures.best.${metric}`)
+										: t(`measures.${m}`),
+							}))}
+						/>
+					) : null}
+
+					{kinds.length > 1 ? (
+						<fieldset
+							className="chips filter-chips field-group"
+							aria-label={t("chart.blocksShown")}
 						>
+							{[null, ...kinds].map((k) => (
+								<button
+									key={k ?? "all"}
+									type="button"
+									className={k === kind ? "chip on" : "chip"}
+									aria-pressed={k === kind}
+									onClick={() => setChosenKind(k)}
+								>
+									{k === null ? t("chart.allBlocks") : kindLabel(k)}
+								</button>
+							))}
+						</fieldset>
+					) : null}
+
+					{selected ? (
+						<section className="card chart-card" aria-label={measureTitle}>
+							<span className="muted small">
+								{t("chart.selected", {
+									measure: measureTitle,
+									day: formatShortDay(selected.performance.performedOn),
+									kind: kindLabel(selected.performance.blockKind),
+								})}
+							</span>
 							<div className="row">
-								<span className="muted small">{t(`metrics.${metric}`)}</span>
-							</div>
-							<div className="row">
-								<b className="display big-number">{metricFormat(last.value)}</b>
+								<b className="display big-number">
+									{formatMetric(valueMetric, selected.value, unit)}
+								</b>
 								<span className="grow" />
-								{points.length > 1 && last.value !== first.value ? (
-									<span
-										className={
-											last.value > first.value ? "small up" : "small down"
-										}
-									>
-										{t("exercise.sinceStart", {
-											delta: formatDelta(
-												metric,
-												last.value - first.value,
-												unit,
-											),
-										})}
-									</span>
-								) : null}
+								<span
+									className={isUp(selected.change) ? "small up" : "small down"}
+								>
+									{describeChange(
+										selected.change,
+										selected.performance.blockKind,
+										unit,
+									)}
+								</span>
 							</div>
-							<LineChart points={points} format={metricFormat} />
+							<ProgressChart
+								points={points}
+								selectedId={selected.performance.blockExerciseId}
+								label={measureTitle}
+							/>
+							{chartKinds.length > 1 ? (
+								<ChartLegend
+									kinds={chartKinds.map((k) => ({
+										kind: k,
+										label: kindLabel(k),
+									}))}
+								/>
+							) : null}
 						</section>
 					) : null}
 
@@ -313,12 +420,12 @@ export function ExerciseDetailPage({ exerciseId }: { exerciseId: string }) {
 									<b>{formatRecord(record.mode, load, record.set, unit)}</b>
 								</div>
 							))}
-							{volume !== null ? (
+							{bestTonnage !== null ? (
 								<div className="card stat">
 									<span className="muted small">
 										{t("exercise.bestVolume")}
 									</span>
-									<b>{formatWeight(volume, unit)}</b>
+									<b>{formatWeight(bestTonnage, unit)}</b>
 								</div>
 							) : null}
 						</div>
@@ -332,63 +439,17 @@ export function ExerciseDetailPage({ exerciseId }: { exerciseId: string }) {
 						<h2 id="history-title" className="display section-title">
 							{t("nav.history")}
 						</h2>
-						<ul className="card list">
-							{items.map((p) => {
-								const otherMode = p.mode !== mode;
-								const otherEquipment = p.equipment !== equipment;
-								const otherGrip = gripFilter(p.grip) !== grip;
-								const other = otherMode || otherEquipment || otherGrip;
-								return (
-									<li key={p.blockExerciseId}>
-										<Link
-											to="/workouts/$workoutId"
-											params={{ workoutId: p.workoutId }}
-											className={other ? "list-item other-mode" : "list-item"}
-										>
-											<span className="grow">
-												<span className="row-tight">
-													<span className="strong">
-														{formatDay(p.performedOn)}
-													</span>
-													<KindTag kind={p.blockKind} />
-													{otherMode ? (
-														<span className="tag">{modeIn(p.mode)}</span>
-													) : null}
-													{otherEquipment ? (
-														<span className="tag">
-															{equipmentLabel(p.equipment)}
-														</span>
-													) : null}
-													{otherGrip ? (
-														<span className="tag">{gripTag(p.grip)}</span>
-													) : null}
-												</span>
-												<span className="muted small line-block">
-													{p.sets.map((s, i) => (
-														<span
-															key={`round-${s.round}`}
-															className={s.warmup ? "warmup-set" : undefined}
-														>
-															{i > 0 ? " · " : ""}
-															{s.warmup ? `${t("exercise.warmupShort")} ` : ""}
-															{formatSet(p.mode, load, s, unit)}
-														</span>
-													))}
-													{p.mode === "reps" && load !== "required"
-														? ` ${t("units.reps")}`
-														: ""}
-												</span>
-												<CommentThread
-													comments={p.comments}
-													ownerId={meId}
-													subject={{ name: ex?.name ?? "" }}
-												/>
-											</span>
-										</Link>
-									</li>
-								);
-							})}
-						</ul>
+						<SessionGrid
+							rows={rows}
+							selectedId={selected?.performance.blockExerciseId ?? null}
+							onSelect={setSelectedId}
+							ownerId={meId}
+							exerciseName={ex?.name ?? ""}
+							heatLegend={t(
+								measure === "best" ? `heat.${metric}` : `heat.${measure}`,
+							)}
+							recordLegend={recorded.size > 0}
+						/>
 					</section>
 				) : null}
 			</div>

@@ -227,13 +227,13 @@ describe("exercise detail", () => {
 		).toBeInTheDocument();
 		const chart = await screen.findByRole("region", { name: "Charge max" });
 		expect(chart).toHaveTextContent("62,5 kg");
-		expect(chart).toHaveTextContent("+2,5 kg depuis le début");
+		expect(chart).toHaveTextContent("+2,5 kg vs la précédente");
 		expect(screen.getByText("Record").parentElement).toHaveTextContent(
 			"62,5×8",
 		);
 		const history = within(
 			screen.getByRole("region", { name: "Historique" }),
-		).getAllByRole("link");
+		).getAllByRole("listitem");
 		expect(history).toHaveLength(3);
 		expect(history[1]).toHaveTextContent("Haltères");
 		expect(history[1]).toHaveClass("other-mode");
@@ -242,7 +242,7 @@ describe("exercise detail", () => {
 		await ui.click(screen.getByRole("radio", { name: "Haltères" }));
 		const dumbbells = screen.getByRole("region", { name: "Charge max" });
 		expect(dumbbells).toHaveTextContent("22 kg");
-		expect(dumbbells).not.toHaveTextContent("depuis le début");
+		expect(dumbbells).toHaveTextContent("1er en simple");
 		expect(screen.getByText("Record").parentElement).toHaveTextContent("22×8");
 		expect(history[0]).toHaveClass("other-mode");
 		expect(history[0]).toHaveTextContent("Barre");

@@ -3,15 +3,9 @@
  * points the API returns per exercise (`GET /v1/exercise-progressions`).
  */
 
-import i18n from "@/i18n";
-import type { Metric, ProgressionPoint, WeightUnit } from "@/lib/api/schemas";
+import type { ProgressionPoint } from "@/lib/api/schemas";
 import { parseDay, toDay } from "@/lib/dates";
-import {
-	formatDistance,
-	formatDuration,
-	formatWeight,
-	round2,
-} from "@/lib/units";
+import { round2 } from "@/lib/units";
 
 export const PERIODS = ["weeks4", "months3", "all"] as const;
 export type Period = (typeof PERIODS)[number];
@@ -91,36 +85,6 @@ export function countTrends(trends: Trend[]): TrendCounts {
 		}
 	}
 	return counts;
-}
-
-export function formatMetricValue(
-	metric: Metric,
-	value: number,
-	unit: WeightUnit,
-): string {
-	switch (metric) {
-		case "load":
-			return formatWeight(value, unit);
-		case "reps":
-			return i18n.t("cell.reps", { count: value });
-		case "time":
-			return formatDuration(value);
-		case "distance":
-			return formatDistance(value);
-	}
-}
-
-/** "+2,5 kg", "−1 reps", "=" when nothing changed. */
-export function formatMetricDelta(
-	metric: Metric,
-	delta: number,
-	unit: WeightUnit,
-): string {
-	if (delta === 0) {
-		return "=";
-	}
-	const sign = delta > 0 ? "+" : "−";
-	return `${sign}${formatMetricValue(metric, Math.abs(delta), unit)}`;
 }
 
 /** Folds case and accents, so "developpe" finds "Développé". */

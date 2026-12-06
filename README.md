@@ -30,8 +30,9 @@ on a planned exercise starts that thread.
 - Built-in catalog of common exercises, plus your own, which a filter lists on their own
 - Personal labels on any exercise (your programme, a body part, your gym's equipment), shown on
   the exercise list and used to filter it, there and while building a block; nobody else sees them
-- Progression per exercise, mode, equipment and grip: max weight, most reps or longest set over
-  time, records, full history (warm-up sets excluded)
+- Progression per exercise, mode, equipment and grip: best set, total reps or volume over time,
+  simple blocks as a line and supersets and circuits apart, records, and the full history set by
+  set, each performance compared with the previous one of its block kind (warm-up sets excluded)
 - A Progression tab listing every exercise you performed, latest first: its current value and its
   change over 4 weeks, 3 months or since the start, with counters of those up, steady and down,
   filtered by label or name; the exercise catalog opens from there

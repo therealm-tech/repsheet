@@ -12,14 +12,13 @@ import { useUnit } from "@/lib/hooks";
 import {
 	countTrends,
 	fold,
-	formatMetricDelta,
-	formatMetricValue,
 	PERIODS,
 	type Period,
 	type PeriodProgress,
 	progressOver,
 	sparkline,
 } from "@/lib/progress";
+import { formatDelta, formatMetric } from "@/lib/stats";
 
 const SPARK = { width: 64, height: 28, inset: 3 };
 
@@ -71,11 +70,11 @@ function ProgressRow({ row, unit }: { row: Row; unit: WeightUnit }) {
 	const value =
 		progress.current === null
 			? "—"
-			: formatMetricValue(item.metric, progress.current, unit);
+			: formatMetric(item.metric, progress.current, unit);
 	const delta =
 		progress.delta === null
 			? t("progress.notDone")
-			: formatMetricDelta(item.metric, progress.delta, unit);
+			: formatDelta(item.metric, progress.delta, unit);
 	const meta = describeSeries(item);
 	return (
 		<li>
