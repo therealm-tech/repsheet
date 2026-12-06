@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-aide = { version = "0.16.0-alpha.3", features = ["axum", "axum-json", "axum-query", "macros"] }
+aide = { version = "0.16.0-alpha.4", features = ["axum", "axum-json", "axum-query", "macros"] }
 anyhow = "1.0.104"
 argon2 = "0.6.0"
 axum = "0.8.9"
