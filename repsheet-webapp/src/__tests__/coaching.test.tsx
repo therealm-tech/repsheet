@@ -40,6 +40,7 @@ const paul: Athlete = {
 	managed: false,
 	weightUnit: "kg",
 	linkedAt: "2026-11-03T10:00:00Z",
+	unpaidWorkoutCount: 0,
 };
 
 const bench = exercise({ id: "e1", name: "Développé couché" });
@@ -119,6 +120,7 @@ const logged: Workout = {
 	note: "Dur",
 	performedOn: "2026-11-06",
 	durationMinutes: 40,
+	coaching: null,
 	blocks: [
 		{
 			id: "b1",
@@ -529,6 +531,7 @@ describe("coaching an athlete", () => {
 						templateId: null,
 						performedOn: "2026-11-07",
 						durationMinutes: 45,
+						coaching: null,
 						blockCount: 2,
 					},
 				]),
@@ -549,7 +552,9 @@ describe("coaching an athlete", () => {
 		expect(
 			within(planned).getByRole("link", { name: /Skipped/ }),
 		).toHaveTextContent("Manquée");
-		const shared = screen.getByRole("region", { name: "Partagées avec toi" });
+		const shared = screen.getByRole("region", {
+			name: "Coachées ou partagées",
+		});
 		expect(
 			within(shared).getByRole("link", { name: /Run club/ }),
 		).toHaveAttribute("href", "/athletes/a1/workouts/w9");

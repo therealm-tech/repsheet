@@ -4,17 +4,17 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BlockCard, PlannedBlockCard } from "@/components/BlockCard";
 import { BlockSheet, type BlockSheetMode } from "@/components/BlockSheet";
+import { PaymentSwitch, PaymentTag } from "@/components/Payment";
 import { ReorderableBlock, useDragReorder } from "@/components/Reorder";
 import { ShareWithCoaches } from "@/components/ShareWithCoaches";
 import { ConfirmButton, ErrorText, Loading, Sheet } from "@/components/ui";
-import { WorkoutForm } from "@/components/WorkoutForm";
+import { WorkoutForm, type WorkoutFormValues } from "@/components/WorkoutForm";
 import { api, keys } from "@/lib/api/endpoints";
 import { errorMessage } from "@/lib/api/errors";
 import type {
 	Athlete,
 	Author,
 	TemplateBlock,
-	UpdateWorkoutInput,
 	Workout,
 } from "@/lib/api/schemas";
 import { formatDay, formatMinutes } from "@/lib/dates";
@@ -69,10 +69,28 @@ export function WorkoutPage({
 		enabled: templateId !== null,
 	});
 	const coach = template.data?.author ?? null;
+	const coaches = useQuery({
+		queryKey: [...keys.coaches, 1],
+		queryFn: () => api.coaches({ perPage: 100 }),
+		enabled: athlete === undefined,
+	});
+	const myCoaches = coaches.data?.items ?? [];
 
 	const update = useMutation({
-		mutationFn: (body: UpdateWorkoutInput) =>
-			api.updateWorkout(workoutId, body),
+		mutationFn: async ({ coachId, ...details }: WorkoutFormValues) => {
+			const updated = await api.updateWorkout(workoutId, details);
+			if (athlete || coachId === (updated.coaching?.coachId ?? null)) {
+				return updated;
+			}
+			if (coachId) {
+				return {
+					...updated,
+					coaching: await api.setWorkoutCoach(workoutId, coachId),
+				};
+			}
+			await api.removeWorkoutCoach(workoutId);
+			return { ...updated, coaching: null };
+		},
 		onSuccess: (updated) => {
 			queryClient.setQueryData(keys.workout(workoutId), updated);
 			void queryClient.invalidateQueries({ queryKey: keys.workouts });
@@ -228,6 +246,24 @@ export function WorkoutPage({
 					{t("workout.loggedFor", { name: athlete.name })}
 				</p>
 			) : null}
+			{athlete && w.coaching?.coachId === meId ? (
+				<PaymentSwitch
+					workoutId={w.id}
+					coaching={w.coaching}
+					athleteName={athlete.name}
+				/>
+			) : null}
+			{!athlete && w.coaching ? (
+				<p className="logging-for small coached-by">
+					<span className="grow">
+						{t("workout.coachedBy", {
+							name:
+								myCoaches.find((c) => c.id === w.coaching?.coachId)?.name ?? "",
+						})}
+					</span>
+					<PaymentTag paid={w.coaching.paid} />
+				</p>
+			) : null}
 
 			<div className="workout-layout">
 				<div className="workout-blocks">
@@ -335,7 +371,8 @@ export function WorkoutPage({
 							title={t("workout.edit")}
 							submitLabel={t("common.save")}
 							withNote
-							initial={w}
+							coaches={myCoaches}
+							initial={{ ...w, coachId: w.coaching?.coachId ?? null }}
 							pending={update.isPending}
 							error={
 								update.isError

@@ -34,6 +34,7 @@ const created: Workout = {
 	note: null,
 	performedOn: "2026-09-30",
 	durationMinutes: 55,
+	coaching: null,
 	blocks: [],
 };
 
@@ -192,6 +193,7 @@ describe("creating a workout", () => {
 						templateId: null,
 						performedOn: "2026-10-21",
 						durationMinutes: 58,
+						coaching: null,
 						blockCount: 5,
 					},
 					{
@@ -200,6 +202,7 @@ describe("creating a workout", () => {
 						templateId: null,
 						performedOn: "2026-10-19",
 						durationMinutes: null,
+						coaching: null,
 						blockCount: 1,
 					},
 				]),
@@ -223,6 +226,7 @@ describe("WorkoutPage", () => {
 		note: "Bonne énergie",
 		performedOn: "2026-10-22",
 		durationMinutes: 55,
+		coaching: null,
 		blocks: [
 			{
 				id: "b1",
@@ -382,6 +386,7 @@ describe("WorkoutPage", () => {
 							templateId: null,
 							performedOn: "2026-10-22",
 							durationMinutes: 55,
+							coaching: null,
 							blockCount: 1,
 						},
 					]),

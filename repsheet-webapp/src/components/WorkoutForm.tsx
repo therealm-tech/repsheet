@@ -1,8 +1,9 @@
 import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
-import { ErrorText } from "@/components/ui";
+import { ErrorText, Segmented } from "@/components/ui";
 import { validationMessage } from "@/lib/api/errors";
+import type { LinkedAccount } from "@/lib/api/schemas";
 
 const WorkoutFormSchema = z.object({
 	name: z.string().trim().min(1, "workoutNameRequired").max(100, "nameTooLong"),
@@ -29,13 +30,17 @@ const WorkoutFormSchema = z.object({
 		.trim()
 		.transform((text) => text || null),
 });
-export type WorkoutFormValues = z.output<typeof WorkoutFormSchema>;
+export type WorkoutFormValues = z.output<typeof WorkoutFormSchema> & {
+	/** Null for a session done alone, or when the form offers no coach. */
+	coachId: string | null;
+};
 
 export interface WorkoutFormInitial {
 	name: string;
 	performedOn: string;
 	durationMinutes: number | null;
 	note: string | null;
+	coachId?: string | null;
 }
 
 /** A workout's details; a planned session's, `withDuration` off, since it has not happened yet. */
@@ -46,6 +51,7 @@ export function WorkoutForm({
 	withDuration = true,
 	defaultName,
 	notePlaceholder,
+	coaches = [],
 	submitLabel,
 	pending,
 	error,
@@ -59,6 +65,8 @@ export function WorkoutForm({
 	/** Derives the name from the date, until the user types a name of their own. */
 	defaultName?: ((day: string) => string) | undefined;
 	notePlaceholder?: string;
+	/** The athlete's coaches, one of whom may have coached the session. */
+	coaches?: LinkedAccount[];
 	submitLabel: string;
 	pending: boolean;
 	error: string | null;
@@ -74,6 +82,8 @@ export function WorkoutForm({
 		initial.durationMinutes === null ? "" : String(initial.durationMinutes),
 	);
 	const [note, setNote] = useState(initial.note ?? "");
+	const [coachId, setCoachId] = useState(initial.coachId ?? null);
+	const coach = coaches.find((c) => c.id === coachId);
 	const [invalid, setInvalid] = useState<string | null>(null);
 
 	function submit(event: FormEvent) {
@@ -89,7 +99,7 @@ export function WorkoutForm({
 			return;
 		}
 		setInvalid(null);
-		onSubmit(parsed.data);
+		onSubmit({ ...parsed.data, coachId: coach?.id ?? null });
 	}
 
 	const message = invalid ?? error;
@@ -155,6 +165,27 @@ export function WorkoutForm({
 						value={note}
 						onChange={(e) => setNote(e.target.value)}
 					/>
+				</div>
+			) : null}
+			{coaches.length > 0 ? (
+				<div>
+					<span className="label" aria-hidden="true">
+						{t("workoutForm.coach")}
+					</span>
+					<Segmented
+						label={t("workoutForm.coach")}
+						options={[
+							{ value: "", label: t("workoutForm.noCoach") },
+							...coaches.map((c) => ({ value: c.id, label: c.name })),
+						]}
+						value={coach?.id ?? ""}
+						onChange={(value) => setCoachId(value || null)}
+					/>
+					{coach ? (
+						<p className="muted small hint">
+							{t("workoutForm.coachHint", { name: coach.name })}
+						</p>
+					) : null}
 				</div>
 			) : null}
 			{message ? <ErrorText>{message}</ErrorText> : null}

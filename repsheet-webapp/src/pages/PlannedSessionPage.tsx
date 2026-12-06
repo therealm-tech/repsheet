@@ -268,6 +268,7 @@ export function PlannedSessionPage({
 							templateId: sessionId,
 							name: s.name,
 							performedOn: today(),
+							...(me ? { coachId: me.id } : {}),
 						})
 					}
 				>
