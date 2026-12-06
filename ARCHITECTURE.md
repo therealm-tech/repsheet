@@ -61,7 +61,12 @@ from the profile's history and no comments; a planned session goes to such an at
 built in the client and handed to the Web Share API or the clipboard, with nothing on the server.
 It is an installable Progressive Web App: a web app manifest and a Workbox service worker are
 generated at build time ([repsheet-webapp/pwa.config.ts](repsheet-webapp/pwa.config.ts)), and its
-PNG icons are rendered from `public/logo.svg` during the same build.
+PNG icons are rendered from `public/logo.svg` during the same build. Installed on iOS, it draws
+under a translucent status bar (`black-translucent` with `viewport-fit=cover` in
+[repsheet-webapp/index.html](repsheet-webapp/index.html)), so each screen starts at the top of the
+display. iOS 26 lays its scroll edge blur over that band, about 105pt deep, which softens the top
+of each screen's title. No CSS property or meta tag turns the blur off under a translucent status
+bar. An opaque status bar would remove it, but only after every installed icon is added again.
 
 ### PostgreSQL
 
