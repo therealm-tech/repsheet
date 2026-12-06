@@ -1,6 +1,13 @@
-INSERT INTO template_block_sets (
-    template_block_exercise_id, round, reps, weight_kg, duration_seconds, distance_meters, warmup
-)
+INSERT INTO
+    template_block_sets (
+        template_block_exercise_id,
+        round,
+        reps,
+        weight_kg,
+        duration_seconds,
+        distance_meters,
+        warmup
+    )
 SELECT
     $1 AS template_block_exercise_id,
     round,

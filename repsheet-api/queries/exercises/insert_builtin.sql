@@ -1,16 +1,17 @@
-INSERT INTO exercises (
-    owner_id,
-    name_fr,
-    name_en,
-    modes,
-    default_mode,
-    load,
-    equipment,
-    default_equipment,
-    grips,
-    default_grip,
-    unilateral
-)
+INSERT INTO
+    exercises (
+        owner_id,
+        name_fr,
+        name_en,
+        modes,
+        default_mode,
+        load,
+        equipment,
+        default_equipment,
+        grips,
+        default_grip,
+        unilateral
+    )
 VALUES (NULL, $1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING
     id,

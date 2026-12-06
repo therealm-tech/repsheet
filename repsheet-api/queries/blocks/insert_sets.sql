@@ -1,6 +1,7 @@
-INSERT INTO workout_sets (
-    block_exercise_id, round, reps, weight_kg, duration_seconds, distance_meters, warmup
-)
+INSERT INTO
+    workout_sets (
+        block_exercise_id, round, reps, weight_kg, duration_seconds, distance_meters, warmup
+    )
 SELECT
     $1 AS block_exercise_id,
     round,
