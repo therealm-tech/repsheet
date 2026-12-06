@@ -395,6 +395,23 @@ async fn the_catalog_offers_mountain_climbers(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn the_deadlift_is_offered_with_a_barbell_or_dumbbells(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let token = app.sign_up("alex@example.com").await;
+
+    let (status, page) = app.get("/v1/exercises?q=soulev", &token).await;
+    assert_eq!(status, StatusCode::OK);
+    let deadlift = page["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["name"] == "Soulevé de terre")
+        .unwrap();
+    assert_eq!(deadlift["equipment"], json!(["barbell", "dumbbell"]));
+    assert_eq!(deadlift["defaultEquipment"], "barbell");
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
 async fn custom_exercises_are_private_and_unique(pool: PgPool) {
     let app = TestApp::new(pool);
     let alex = app.sign_up("alex@example.com").await;
