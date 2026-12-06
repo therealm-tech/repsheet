@@ -114,6 +114,27 @@ impl BlockKind {
     }
 }
 
+text_enum!(Metric, "metric", {
+    Load => "load",
+    Reps => "reps",
+    Time => "time",
+    Distance => "distance",
+});
+
+impl Metric {
+    /// What progress means for an exercise counted in `mode`: the heaviest
+    /// load for reps with a required load, otherwise the most reps, the
+    /// longest time or the longest distance.
+    pub fn of(mode: Mode, load: Load) -> Self {
+        match (mode, load) {
+            (Mode::Reps, Load::Required) => Self::Load,
+            (Mode::Reps, _) => Self::Reps,
+            (Mode::Time, _) => Self::Time,
+            (Mode::Distance, _) => Self::Distance,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct SetValues {
     pub round: i32,
@@ -355,6 +376,15 @@ mod tests {
         assert_eq!(BlockKind::from_exercise_count(2), BlockKind::Superset);
         assert_eq!(BlockKind::from_exercise_count(3), BlockKind::Circuit);
         assert_eq!(BlockKind::from_exercise_count(6), BlockKind::Circuit);
+    }
+
+    #[test]
+    fn progress_is_the_load_only_for_reps_with_a_required_load() {
+        assert_eq!(Metric::of(Mode::Reps, Load::Required), Metric::Load);
+        assert_eq!(Metric::of(Mode::Reps, Load::Optional), Metric::Reps);
+        assert_eq!(Metric::of(Mode::Reps, Load::None), Metric::Reps);
+        assert_eq!(Metric::of(Mode::Time, Load::Optional), Metric::Time);
+        assert_eq!(Metric::of(Mode::Distance, Load::Required), Metric::Distance);
     }
 
     #[test]

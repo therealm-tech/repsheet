@@ -2,7 +2,7 @@ use chrono::NaiveDate;
 use sqlx::{FromRow, PgExecutor};
 use uuid::Uuid;
 
-use crate::domain::{Equipment, EquipmentSet, Grip, Grips, Load, Locale, Mode, Modes};
+use crate::domain::{Equipment, EquipmentSet, Grip, Grips, Load, Locale, Metric, Mode, Modes};
 
 #[derive(FromRow)]
 pub struct ExerciseRow {
@@ -365,5 +365,104 @@ pub async fn count_performances(
     .bind(filter.grip.and_then(GripFilter::held).map(Grip::as_str))
     .bind(filter.coach_id)
     .fetch_one(exec)
+    .await
+}
+
+/// An exercise the user performed, with how its latest performance was done.
+#[derive(FromRow)]
+pub struct ProgressionRow {
+    #[sqlx(flatten)]
+    pub exercise: ExerciseSummaryRow,
+    /// The labels of the user, in folded order.
+    pub labels: Vec<String>,
+    pub last_performed_on: NaiveDate,
+    #[sqlx(try_from = "String")]
+    pub performed_mode: Mode,
+    #[sqlx(try_from = "String")]
+    pub performed_equipment: Equipment,
+    pub performed_grip: Option<Grip>,
+    /// The exercises of the latest block, which give its kind.
+    pub block_exercise_count: i64,
+}
+
+/// One series to read the points of: an exercise done one way.
+pub struct Series {
+    pub exercise_id: Uuid,
+    pub mode: Mode,
+    pub equipment: Equipment,
+    pub grip: Option<Grip>,
+    pub block_exercise_count: i64,
+    pub metric: Metric,
+}
+
+#[derive(FromRow)]
+pub struct PointRow {
+    pub exercise_id: Uuid,
+    pub performed_on: NaiveDate,
+    pub value: f64,
+}
+
+pub async fn list_progressions(
+    exec: impl PgExecutor<'_>,
+    user_id: Uuid,
+    locale: Locale,
+    limit: i64,
+    offset: i64,
+) -> sqlx::Result<Vec<ProgressionRow>> {
+    sqlx::query_as(include_str!(
+        "../../queries/exercises/list_progressions.sql"
+    ))
+    .bind(user_id)
+    .bind(locale.as_str())
+    .bind(limit)
+    .bind(offset)
+    .fetch_all(exec)
+    .await
+}
+
+pub async fn count_progressions(exec: impl PgExecutor<'_>, user_id: Uuid) -> sqlx::Result<i64> {
+    sqlx::query_scalar(include_str!(
+        "../../queries/exercises/count_progressions.sql"
+    ))
+    .bind(user_id)
+    .fetch_one(exec)
+    .await
+}
+
+/// The user's points of each series, oldest first: the first one, the latest
+/// before `since`, and every one from `since` on.
+pub async fn progression_points(
+    exec: impl PgExecutor<'_>,
+    user_id: Uuid,
+    series: &[Series],
+    since: NaiveDate,
+) -> sqlx::Result<Vec<PointRow>> {
+    sqlx::query_as(include_str!(
+        "../../queries/exercises/progression_points.sql"
+    ))
+    .bind(user_id)
+    .bind(series.iter().map(|s| s.exercise_id).collect::<Vec<_>>())
+    .bind(series.iter().map(|s| s.mode.as_str()).collect::<Vec<_>>())
+    .bind(
+        series
+            .iter()
+            .map(|s| s.equipment.as_str())
+            .collect::<Vec<_>>(),
+    )
+    .bind(
+        series
+            .iter()
+            .map(|s| s.grip.map(Grip::as_str))
+            .collect::<Vec<_>>(),
+    )
+    .bind(
+        series
+            .iter()
+            .map(|s| s.block_exercise_count)
+            .collect::<Vec<_>>(),
+    )
+    .bind(series.iter().map(|s| s.metric.as_str()).collect::<Vec<_>>())
+    .bind(since)
+    .fetch_all(exec)
     .await
 }
