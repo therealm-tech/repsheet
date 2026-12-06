@@ -512,13 +512,12 @@ async fn list_workouts(
     let total = db::workouts::count_by_template(&mut *conn, session.id).await?;
     let ids: Vec<Uuid> = rows.iter().map(|w| w.id).collect();
     let mut blocks = db::workouts::load_workouts_blocks(&mut conn, &ids, user.locale).await?;
-    let items = rows
-        .into_iter()
-        .map(|row| {
-            let loaded = blocks.remove(&row.id).unwrap_or_default();
-            WorkoutResponse::new(row, loaded)
-        })
-        .collect();
+    let mut items = Vec::with_capacity(rows.len());
+    for row in rows {
+        let coaching = db::workout_coaching::find_visible(&mut *conn, row.id, user.id).await?;
+        let loaded = blocks.remove(&row.id).unwrap_or_default();
+        items.push(WorkoutResponse::new(row, coaching, loaded));
+    }
     Ok(Json(paging.respond(items, total)))
 }
 

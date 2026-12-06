@@ -11,6 +11,7 @@ pub mod profiles;
 pub mod templates;
 pub mod tokens;
 pub mod users;
+pub mod workout_coaching;
 pub mod workout_shares;
 pub mod workouts;
 

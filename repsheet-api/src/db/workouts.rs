@@ -30,6 +30,9 @@ pub struct WorkoutSummaryRow {
     pub performed_on: NaiveDate,
     pub duration_minutes: Option<i32>,
     pub block_count: i64,
+    /// Null when no coach coached it, or another than the one listing it.
+    pub coach_id: Option<Uuid>,
+    pub paid: Option<bool>,
 }
 
 #[derive(FromRow)]
@@ -183,8 +186,8 @@ pub async fn find_writable(
 }
 
 /// The workout as `user_id` may read it: as its owner, or as a coach the
-/// owner still has, who planned the session it was logged from or was shared
-/// it.
+/// owner still has, who planned the session it was logged from, coached it
+/// or was shared it.
 pub async fn find_readable(
     exec: impl PgExecutor<'_>,
     id: Uuid,
@@ -197,15 +200,16 @@ pub async fn find_readable(
         .await
 }
 
-/// The workouts `athlete_id` shared with `coach_id`, newest first.
-pub async fn list_shared(
+/// The workouts `athlete_id` shared with `coach_id` or said they coached,
+/// newest first.
+pub async fn list_for_coach(
     exec: impl PgExecutor<'_>,
     athlete_id: Uuid,
     coach_id: Uuid,
     limit: i64,
     offset: i64,
 ) -> sqlx::Result<Vec<WorkoutSummaryRow>> {
-    sqlx::query_as(include_str!("../../queries/workouts/list_shared.sql"))
+    sqlx::query_as(include_str!("../../queries/workouts/list_for_coach.sql"))
         .bind(athlete_id)
         .bind(coach_id)
         .bind(limit)
@@ -214,12 +218,12 @@ pub async fn list_shared(
         .await
 }
 
-pub async fn count_shared(
+pub async fn count_for_coach(
     exec: impl PgExecutor<'_>,
     athlete_id: Uuid,
     coach_id: Uuid,
 ) -> sqlx::Result<i64> {
-    sqlx::query_scalar(include_str!("../../queries/workouts/count_shared.sql"))
+    sqlx::query_scalar(include_str!("../../queries/workouts/count_for_coach.sql"))
         .bind(athlete_id)
         .bind(coach_id)
         .fetch_one(exec)

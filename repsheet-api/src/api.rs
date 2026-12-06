@@ -10,6 +10,7 @@ mod search;
 mod templates;
 mod tokens;
 mod users;
+mod workout_coaching;
 mod workout_shares;
 mod workouts;
 
@@ -96,7 +97,7 @@ pub fn app(state: AppState) -> Router {
             (
                 "Coaching",
                 "Coaches an account adds, who get access to it at once until it removes them, \
-                 and the workouts it shares with them.",
+                 the workouts it shares with them, and those they coached and were paid for.",
             ),
             (
                 "Planned sessions",
@@ -126,6 +127,7 @@ pub fn app(state: AppState) -> Router {
         .merge(invitations::routes())
         .merge(planned_sessions::routes())
         .merge(workout_shares::routes())
+        .merge(workout_coaching::routes())
         .merge(comments::routes())
         .finish_api_with(&mut api, |t| {
             t.security_scheme(

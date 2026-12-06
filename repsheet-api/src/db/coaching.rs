@@ -24,6 +24,7 @@ pub struct AthleteRow {
     pub weight_unit: WeightUnit,
     pub managed: bool,
     pub linked_at: DateTime<Utc>,
+    pub unpaid_workout_count: i64,
 }
 
 /// Links `coach_id` to `athlete_id`; a unique violation when it already is.
