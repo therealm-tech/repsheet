@@ -234,6 +234,8 @@ export const WorkoutSchema = z.object({
 	durationMinutes: z.number().nullable(),
 	/** Null for a workout done alone, and for any coach but its own. */
 	coaching: CoachingSchema.nullable(),
+	/** Whether the caller may change its details and blocks. */
+	editable: z.boolean(),
 	blocks: z.array(BlockSchema),
 });
 export type Workout = z.infer<typeof WorkoutSchema>;

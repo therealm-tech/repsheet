@@ -506,9 +506,14 @@ async fn list_workouts(
     let session = db::planned_sessions::find(&mut *conn, path.planned_session_id, user.id)
         .await?
         .ok_or(AppError::NotFound)?;
-    let rows =
-        db::workouts::list_by_template(&mut *conn, session.id, paging.limit(), paging.offset())
-            .await?;
+    let rows = db::workouts::list_by_template(
+        &mut *conn,
+        session.id,
+        user.id,
+        paging.limit(),
+        paging.offset(),
+    )
+    .await?;
     let total = db::workouts::count_by_template(&mut *conn, session.id).await?;
     let ids: Vec<Uuid> = rows.iter().map(|w| w.id).collect();
     let mut blocks = db::workouts::load_workouts_blocks(&mut conn, &ids, user.locale).await?;

@@ -29,20 +29,25 @@ interface BlockMove {
 
 /**
  * A workout the caller logs: their own, or, with `athlete`, one of a profile
- * they manage, logged on its behalf with its unit and history.
+ * they manage, logged on its behalf with its unit and history. With
+ * `coached`, the athlete has an account and coaches the caller on it: the
+ * caller edits it in their own unit, and its deletion stays the athlete's.
  */
 export function WorkoutPage({
 	workoutId,
 	athlete,
+	coached = false,
 }: {
 	workoutId: string;
 	athlete?: Athlete;
+	coached?: boolean;
 }) {
 	const { t } = useTranslation();
 	const navigate = useNavigate();
 	const router = useRouter();
 	const queryClient = useQueryClient();
-	const unit = useUnit(athlete?.weightUnit);
+	const unit = useUnit(coached ? undefined : athlete?.weightUnit);
+	const managed = athlete !== undefined && !coached;
 	const meId = useMe().data?.id ?? "";
 	const ownerId = athlete?.id ?? meId;
 	const [sheet, setSheet] = useState<BlockSheetMode | null>(null);
@@ -241,7 +246,7 @@ export function WorkoutPage({
 				</button>
 			</header>
 
-			{athlete ? (
+			{managed ? (
 				<p className="logging-for small">
 					{t("workout.loggedFor", { name: athlete.name })}
 				</p>
@@ -288,7 +293,8 @@ export function WorkoutPage({
 								workoutId={w.id}
 								ownerId={ownerId}
 								unit={unit}
-								managed={athlete !== undefined}
+								managed={managed}
+								coached={coached}
 								onOpen={() => {
 									const templateBlock = template.data?.blocks.find(
 										(b) => b.id === block.templateBlockId,
@@ -343,12 +349,14 @@ export function WorkoutPage({
 								{t("workout.createTemplate")}
 							</Link>
 						)}
-						<ConfirmButton
-							label={t("workout.delete")}
-							confirmLabel={t("common.confirmDelete")}
-							onConfirm={() => remove.mutate()}
-							disabled={remove.isPending}
-						/>
+						{coached ? null : (
+							<ConfirmButton
+								label={t("workout.delete")}
+								confirmLabel={t("common.confirmDelete")}
+								onConfirm={() => remove.mutate()}
+								disabled={remove.isPending}
+							/>
+						)}
 					</div>
 				</div>
 			</div>
@@ -394,7 +402,12 @@ export function WorkoutPage({
 					workoutId={w.id}
 					mode={sheet}
 					coach={athlete ? null : coach}
-					athlete={athlete ?? null}
+					athlete={
+						athlete && coached
+							? { id: athlete.id, name: athlete.name }
+							: (athlete ?? null)
+					}
+					coached={coached}
 					onClose={() => setSheet(null)}
 				/>
 			) : null}

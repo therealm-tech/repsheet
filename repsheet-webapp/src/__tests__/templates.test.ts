@@ -39,6 +39,7 @@ const workout: Workout = {
 	performedOn: "2026-10-22",
 	durationMinutes: 60,
 	coaching: null,
+	editable: true,
 	blocks: [
 		{
 			id: "b1",

@@ -3458,12 +3458,12 @@ async fn athletes_share_workouts_with_one_coach_at_a_time(pool: PgPool) {
         .put(&format!("/v1/workouts/{workout}/blocks/{}", read["blocks"][0]["id"].as_str().unwrap()), &coach, json!({ "exercises": [{ "exerciseId": squat, "sets": [{ "round": 1, "reps": 1, "weightKg": 1.0 }] }] }))
         .await;
     assert_eq!(status, StatusCode::NOT_FOUND, "sharing is read-only");
+    assert_eq!(read["editable"], false);
     assert_eq!(
         app.delete(&workout_uri, &coach).await,
         StatusCode::NO_CONTENT
     );
     assert_eq!(app.get(&workout_uri, &athlete).await.0, StatusCode::OK);
-
     assert_eq!(
         app.put(
             &format!("{workout_uri}/shares/{stranger_id}"),
@@ -3488,6 +3488,327 @@ async fn athletes_share_workouts_with_one_coach_at_a_time(pool: PgPool) {
     assert_eq!(app.get(&workout_uri, &coach).await.0, StatusCode::NOT_FOUND);
     let (_, listed) = app.get(&shared_list, &coach).await;
     assert_eq!(listed["total"], 0);
+}
+
+/// One squat set of `reps` at `weight` kg, as a block body.
+fn squat_block(squat: &str, reps: i64, weight: f64) -> Value {
+    json!({ "exercises": [{ "exerciseId": squat, "sets": [{ "round": 1, "reps": reps, "weightKg": weight }] }] })
+}
+
+/// Has `token` set the coach of `workout`, or take it off with `None`;
+/// returns the status.
+async fn coach_workout(
+    app: &TestApp,
+    token: &str,
+    workout: &str,
+    coach_id: Option<&str>,
+) -> StatusCode {
+    let uri = format!("/v1/workouts/{workout}/coach");
+    match coach_id {
+        Some(coach_id) => app.put(&uri, token, json!({ "coachId": coach_id })).await.0,
+        None => app.delete(&uri, token).await,
+    }
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn coaches_edit_the_workouts_they_coach(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (athlete, coach, _) = coached_athlete(&app).await;
+    let coach_id = app.user_id(&coach).await;
+    let workout = new_workout(&app, &athlete, "2026-11-10").await;
+    let workout_uri = format!("/v1/workouts/{workout}");
+    let squat = app.exercise_id(&athlete, "Squat").await;
+    let (_, arnold) = app
+        .post(
+            "/v1/exercises",
+            &athlete,
+            json!({ "names": { "fr": "Développé Arnold" }, "modes": ["reps"], "defaultMode": "reps", "load": "required", "equipment": ["dumbbell"], "defaultEquipment": "dumbbell", "grips": [] }),
+        )
+        .await;
+    let arnold = arnold["id"].as_str().unwrap();
+    let (_, first) = app
+        .post(
+            &format!("{workout_uri}/blocks"),
+            &athlete,
+            squat_block(&squat, 5, 100.0),
+        )
+        .await;
+    let first_uri = format!("{workout_uri}/blocks/{}", first["id"].as_str().unwrap());
+    let (_, own) = app.get(&workout_uri, &athlete).await;
+    assert_eq!(own["editable"], true);
+    assert_eq!(
+        coach_workout(&app, &athlete, &workout, Some(&coach_id)).await,
+        StatusCode::OK
+    );
+
+    let (status, read) = app.get(&workout_uri, &coach).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(read["editable"], true);
+    let (status, updated) = app
+        .put(
+            &workout_uri,
+            &coach,
+            json!({ "name": "Push A", "note": "Bar speed dropped", "performedOn": "2026-11-11", "durationMinutes": 50 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{updated}");
+    assert_eq!(updated["editable"], true);
+    let (status, block) = app
+        .put(&first_uri, &coach, squat_block(&squat, 5, 102.5))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{block}");
+    let (status, second) = app
+        .post(
+            &format!("{workout_uri}/blocks"),
+            &coach,
+            json!({ "exercises": [{ "exerciseId": arnold, "sets": [{ "round": 1, "reps": 10, "weightKg": 16.0 }] }] }),
+        )
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::CREATED,
+        "with the athlete's own exercise: {second}"
+    );
+    let second_uri = format!("{workout_uri}/blocks/{}", second["id"].as_str().unwrap());
+    let (status, moved) = app
+        .put(
+            &format!("{second_uri}/position"),
+            &coach,
+            json!({ "position": 1 }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{moved}");
+    assert_eq!(moved["blocks"][0]["id"], second["id"]);
+
+    let (_, seen) = app.get(&workout_uri, &athlete).await;
+    assert_eq!(seen["note"], "Bar speed dropped");
+    assert_eq!(seen["performedOn"], "2026-11-11");
+    assert_eq!(
+        seen["blocks"][1]["exercises"][0]["sets"][0]["weightKg"],
+        102.5
+    );
+    assert_eq!(
+        app.delete(&second_uri, &coach).await,
+        StatusCode::NO_CONTENT
+    );
+    let (_, seen) = app.get(&workout_uri, &athlete).await;
+    assert_eq!(seen["blocks"].as_array().unwrap().len(), 1);
+}
+
+#[sqlx::test(migrator = "repsheet_api::MIGRATOR")]
+async fn coaches_change_nothing_more_than_the_workouts_they_coach(pool: PgPool) {
+    let app = TestApp::new(pool);
+    let (athlete, coach, athlete_id) = coached_athlete(&app).await;
+    let coach_id = app.user_id(&coach).await;
+    let other_coach = app.sign_up("thomas@example.com").await;
+    app.post(
+        "/v1/users/me/coaches",
+        &athlete,
+        json!({ "email": "thomas@example.com" }),
+    )
+    .await;
+    let other_coach_id = app.user_id(&other_coach).await;
+    let stranger = app.sign_up("sam@example.com").await;
+    let squat = app.exercise_id(&athlete, "Squat").await;
+    let workout = new_workout(&app, &athlete, "2026-11-10").await;
+    let workout_uri = format!("/v1/workouts/{workout}");
+    let (_, block) = app
+        .post(
+            &format!("{workout_uri}/blocks"),
+            &athlete,
+            squat_block(&squat, 5, 100.0),
+        )
+        .await;
+    let block_uri = format!("{workout_uri}/blocks/{}", block["id"].as_str().unwrap());
+    coach_workout(&app, &athlete, &workout, Some(&coach_id)).await;
+    app.put(
+        &format!("{workout_uri}/shares/{other_coach_id}"),
+        &athlete,
+        json!(null),
+    )
+    .await;
+    let details = json!({ "name": "Changed", "performedOn": "2026-11-10" });
+
+    let (status, read) = app.get(&workout_uri, &other_coach).await;
+    assert_eq!(status, StatusCode::OK, "a share still reads");
+    assert_eq!(read["editable"], false);
+    assert_eq!(
+        app.get(&workout_uri, &stranger).await.0,
+        StatusCode::NOT_FOUND
+    );
+    for (who, token) in [
+        ("a coach it is only shared with", &other_coach),
+        ("a stranger", &stranger),
+    ] {
+        assert_eq!(
+            app.put(&workout_uri, token, details.clone()).await.0,
+            StatusCode::NOT_FOUND,
+            "{who}"
+        );
+        assert_eq!(
+            app.post(
+                &format!("{workout_uri}/blocks"),
+                token,
+                squat_block(&squat, 1, 1.0)
+            )
+            .await
+            .0,
+            StatusCode::NOT_FOUND,
+            "{who}"
+        );
+        assert_eq!(
+            app.put(&block_uri, token, squat_block(&squat, 1, 1.0))
+                .await
+                .0,
+            StatusCode::NOT_FOUND,
+            "{who}"
+        );
+        assert_eq!(
+            app.put(
+                &format!("{block_uri}/position"),
+                token,
+                json!({ "position": 1 })
+            )
+            .await
+            .0,
+            StatusCode::NOT_FOUND,
+            "{who}"
+        );
+        assert_eq!(
+            app.delete(&block_uri, token).await,
+            StatusCode::NO_CONTENT,
+            "{who}"
+        );
+    }
+
+    assert_eq!(
+        app.delete(&workout_uri, &coach).await,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        app.get(&format!("{workout_uri}/shares"), &coach).await.0,
+        StatusCode::NOT_FOUND,
+        "only the owner sees the shares"
+    );
+    assert_eq!(
+        app.put(
+            &format!("{workout_uri}/shares/{coach_id}"),
+            &coach,
+            json!(null)
+        )
+        .await
+        .0,
+        StatusCode::NOT_FOUND,
+        "only the owner shares"
+    );
+    assert_eq!(
+        coach_workout(&app, &coach, &workout, Some(&other_coach_id)).await,
+        StatusCode::NOT_FOUND,
+        "only the owner chooses the coach"
+    );
+    coach_workout(&app, &coach, &workout, None).await;
+    let (_, still) = app.get(&workout_uri, &coach).await;
+    assert_eq!(
+        still["editable"], true,
+        "the coach does not take themselves off"
+    );
+    let (_, mine) = app
+        .post(
+            "/v1/exercises",
+            &coach,
+            json!({ "names": { "fr": "Développé Arnold" }, "modes": ["reps"], "defaultMode": "reps", "load": "required", "equipment": ["dumbbell"], "defaultEquipment": "dumbbell", "grips": [] }),
+        )
+        .await;
+    let (status, problem) = app
+        .post(
+            &format!("{workout_uri}/blocks"),
+            &coach,
+            json!({ "exercises": [{ "exerciseId": mine["id"], "sets": [{ "round": 1, "reps": 10, "weightKg": 16.0 }] }] }),
+        )
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "the coach's own exercise"
+    );
+    assert_eq!(field_paths(&problem), vec!["exercises[0].exerciseId"]);
+
+    let (_, seen) = app.get(&workout_uri, &athlete).await;
+    assert_eq!(
+        seen["name"], "Push A",
+        "the workout and its block stay as they were"
+    );
+    assert_eq!(seen["blocks"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        seen["blocks"][0]["exercises"][0]["sets"][0]["weightKg"],
+        100.0
+    );
+
+    assert_eq!(
+        coach_workout(&app, &athlete, &workout, None).await,
+        StatusCode::NO_CONTENT
+    );
+    assert_eq!(
+        app.put(&workout_uri, &coach, details.clone()).await.0,
+        StatusCode::NOT_FOUND,
+        "no longer coached"
+    );
+    assert_eq!(
+        app.put(&block_uri, &coach, squat_block(&squat, 1, 1.0))
+            .await
+            .0,
+        StatusCode::NOT_FOUND,
+        "no longer coached"
+    );
+
+    coach_workout(&app, &athlete, &workout, Some(&coach_id)).await;
+    assert_eq!(
+        app.delete(&format!("/v1/users/me/coaches/{coach_id}"), &athlete)
+            .await,
+        StatusCode::NO_CONTENT
+    );
+    app.post(
+        "/v1/users/me/coaches",
+        &athlete,
+        json!({ "email": "marie@example.com" }),
+    )
+    .await;
+    assert_eq!(
+        app.put(&workout_uri, &coach, details.clone()).await.0,
+        StatusCode::NOT_FOUND,
+        "removing the coach ends their coaching for good"
+    );
+
+    let (status, planned) = plan_session(&app, &coach, &athlete_id).await;
+    assert_eq!(status, StatusCode::CREATED);
+    let (_, logged) = app
+        .post(
+            "/v1/workouts",
+            &athlete,
+            json!({ "name": "Upper push", "templateId": planned["id"], "performedOn": "2026-11-12" }),
+        )
+        .await;
+    let logged_uri = format!("/v1/workouts/{}", logged["id"].as_str().unwrap());
+    let (status, read) = app.get(&logged_uri, &coach).await;
+    assert_eq!(
+        status,
+        StatusCode::OK,
+        "the coach reads how their session went"
+    );
+    assert_eq!(read["editable"], false);
+    assert_eq!(
+        app.put(&logged_uri, &coach, details.clone()).await.0,
+        StatusCode::NOT_FOUND,
+        "planning the session is not coaching the workout"
+    );
+    let went_uri = format!(
+        "/v1/planned-sessions/{}/workouts",
+        planned["id"].as_str().unwrap()
+    );
+    let (_, went) = app.get(&went_uri, &coach).await;
+    assert_eq!(went["items"][0]["editable"], false);
+    let (_, went) = app.get(&went_uri, &athlete).await;
+    assert_eq!(went["items"][0]["editable"], true);
 }
 
 #[sqlx::test(migrator = "repsheet_api::MIGRATOR")]

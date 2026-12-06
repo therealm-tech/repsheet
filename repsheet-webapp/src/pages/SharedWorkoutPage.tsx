@@ -2,14 +2,16 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { lostAccess, NoLongerCoach } from "@/components/NoLongerCoach";
-import { PaymentSwitch } from "@/components/Payment";
 import { Loading } from "@/components/ui";
 import { WorkoutReadOnly } from "@/components/WorkoutReadOnly";
 import { api, keys } from "@/lib/api/endpoints";
 import { formatDay, formatMinutes } from "@/lib/dates";
-import { useMe } from "@/lib/hooks";
+import { WorkoutPage } from "@/pages/WorkoutPage";
 
-/** A workout an athlete shared with the caller or said they coached, read-only but for its payment. */
+/**
+ * A workout of an athlete with an account, as their coach reads it: edited
+ * when it is coached by the caller, its payment included, read-only otherwise.
+ */
 export function SharedWorkoutPage({
 	athleteId,
 	workoutId,
@@ -18,7 +20,6 @@ export function SharedWorkoutPage({
 	workoutId: string;
 }) {
 	const { t } = useTranslation();
-	const meId = useMe().data?.id;
 	const athlete = useQuery({
 		queryKey: keys.athlete(athleteId),
 		queryFn: () => api.athlete(athleteId),
@@ -38,6 +39,9 @@ export function SharedWorkoutPage({
 		);
 	}
 	const w = workout.data;
+	if (w.editable && athlete.data) {
+		return <WorkoutPage workoutId={workoutId} athlete={athlete.data} coached />;
+	}
 	const meta = [
 		athlete.data?.name,
 		formatDay(w.performedOn),
@@ -62,13 +66,6 @@ export function SharedWorkoutPage({
 				</h1>
 				<span className="icon-spacer" />
 			</header>
-			{w.coaching && w.coaching.coachId === meId ? (
-				<PaymentSwitch
-					workoutId={w.id}
-					coaching={w.coaching}
-					athleteName={athlete.data?.name ?? ""}
-				/>
-			) : null}
 			<WorkoutReadOnly workout={w} athleteId={athleteId} />
 		</main>
 	);

@@ -20,6 +20,8 @@ pub struct WorkoutRow {
     pub note: Option<String>,
     pub performed_on: NaiveDate,
     pub duration_minutes: Option<i32>,
+    /// Whether the account that found it may write it.
+    pub editable: bool,
 }
 
 #[derive(FromRow)]
@@ -185,6 +187,20 @@ pub async fn find_writable(
         .await
 }
 
+/// The workout as `user_id` may change its details and blocks: as one who
+/// writes it, or as the coach it is coached by while its owner has them.
+pub async fn find_editable(
+    exec: impl PgExecutor<'_>,
+    id: Uuid,
+    user_id: Uuid,
+) -> sqlx::Result<Option<WritableWorkoutRow>> {
+    sqlx::query_as(include_str!("../../queries/workouts/find_editable.sql"))
+        .bind(id)
+        .bind(user_id)
+        .fetch_optional(exec)
+        .await
+}
+
 /// The workout as `user_id` may read it: as its owner, or as a coach the
 /// owner still has, who planned the session it was logged from, coached it
 /// or was shared it.
@@ -256,15 +272,18 @@ pub async fn delete(exec: impl PgExecutor<'_>, id: Uuid, user_id: Uuid) -> sqlx:
     Ok(())
 }
 
-/// The workouts logged from a template, newest first.
+/// The workouts logged from a template, newest first, as `user_id` sees
+/// them.
 pub async fn list_by_template(
     exec: impl PgExecutor<'_>,
     template_id: Uuid,
+    user_id: Uuid,
     limit: i64,
     offset: i64,
 ) -> sqlx::Result<Vec<WorkoutRow>> {
     sqlx::query_as(include_str!("../../queries/workouts/list_by_template.sql"))
         .bind(template_id)
+        .bind(user_id)
         .bind(limit)
         .bind(offset)
         .fetch_all(exec)

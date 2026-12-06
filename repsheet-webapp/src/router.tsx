@@ -197,7 +197,7 @@ const plannedSessionRoute = createRoute({
 	},
 });
 
-/** A workout of one of the caller's athletes: logged for them when the caller manages their profile, read-only otherwise. */
+/** A workout of one of the caller's athletes: logged for them when the caller manages their profile, edited when it is coached by the caller, read-only otherwise. */
 const athleteWorkoutRoute = createRoute({
 	getParentRoute: () => appRoute,
 	path: "/athletes/$athleteId/workouts/$workoutId",

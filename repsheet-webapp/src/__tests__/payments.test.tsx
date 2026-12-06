@@ -57,6 +57,7 @@ const coached: Workout = {
 	performedOn: "2026-12-03",
 	durationMinutes: 60,
 	coaching: { coachId: lea.id, paid: false },
+	editable: true,
 	blocks: [],
 };
 
@@ -192,7 +193,7 @@ describe("a coach recording payments", () => {
 			"GET /v1/users/me/athletes/a1": () => ({ status: 200, body: camille }),
 			"GET /v1/workouts/w1": () => ({
 				status: 200,
-				body: { ...coached, coaching: null },
+				body: { ...coached, coaching: null, editable: false },
 			}),
 		});
 		await renderRoute(

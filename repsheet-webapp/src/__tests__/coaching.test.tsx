@@ -14,6 +14,7 @@ import { AthletePage } from "@/pages/AthletePage";
 import { CoachingPage } from "@/pages/CoachingPage";
 import { HomePage } from "@/pages/HomePage";
 import { PlannedSessionPage } from "@/pages/PlannedSessionPage";
+import { SharedWorkoutPage } from "@/pages/SharedWorkoutPage";
 import { WorkoutPage } from "@/pages/WorkoutPage";
 import {
 	exercise,
@@ -121,6 +122,7 @@ const logged: Workout = {
 	performedOn: "2026-11-06",
 	durationMinutes: 40,
 	coaching: null,
+	editable: false,
 	blocks: [
 		{
 			id: "b1",
@@ -815,5 +817,79 @@ describe("coaching an athlete", () => {
 		await waitFor(() =>
 			expect(router.state.location.pathname).toBe("/athletes/a1/sessions/p1"),
 		);
+	});
+});
+
+describe("a workout of an athlete with an account", () => {
+	function api(workout: Workout) {
+		return mockApi({
+			"GET /v1/users/me": () => ({ status: 200, body: user }),
+			"GET /v1/users/me/athletes/a1": () => ({ status: 200, body: paul }),
+			"GET /v1/workouts/w1": () => ({ status: 200, body: workout }),
+			"GET /v1/exercises/e1/performances": () => ({
+				status: 200,
+				body: page([]),
+			}),
+			"PUT /v1/workouts/w1": (call) => ({
+				status: 200,
+				body: { ...workout, ...(call.body as object) },
+			}),
+		});
+	}
+
+	it("stays read-only when it is only shared with the coach", async () => {
+		api(logged);
+		await renderRoute(
+			() => <SharedWorkoutPage athleteId="a1" workoutId="w1" />,
+			"/athletes/a1/workouts/w1",
+		);
+
+		expect(
+			await screen.findByRole("region", { name: "Bloc 1" }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Modifier la séance" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("is edited by the coach it is coached by, who cannot delete it", async () => {
+		const calls = api({
+			...logged,
+			editable: true,
+			coaching: { coachId: user.id, paid: false },
+		});
+		await renderRoute(
+			() => <SharedWorkoutPage athleteId="a1" workoutId="w1" />,
+			"/athletes/a1/workouts/w1",
+		);
+		const ui = userEvent.setup();
+
+		await ui.click(
+			await screen.findByRole("button", { name: "Modifier la séance" }),
+		);
+		const form = screen.getByRole("form", { name: "Modifier la séance" });
+		await ui.clear(within(form).getByLabelText("Note"));
+		await ui.type(within(form).getByLabelText("Note"), "Bonne vitesse");
+		await ui.click(within(form).getByRole("button", { name: "Enregistrer" }));
+		await waitFor(() =>
+			expect(calls.find((c) => c.method === "PUT")?.body).toMatchObject({
+				note: "Bonne vitesse",
+			}),
+		);
+		expect(calls.some((c) => c.path.endsWith("/coach"))).toBe(false);
+		expect(
+			screen.queryByRole("button", { name: "Supprimer la séance" }),
+		).not.toBeInTheDocument();
+		expect(screen.getByRole("switch")).not.toBeChecked();
+
+		await ui.click(screen.getByRole("button", { name: "Bloc 1" }));
+		await waitFor(() =>
+			expect(
+				calls.find((c) => c.path.includes("/performances"))?.path,
+			).toContain("athleteId=a1"),
+		);
+		expect(
+			calls.filter((c) => c.path.includes("beforeWorkoutId")),
+		).toHaveLength(0);
 	});
 });
