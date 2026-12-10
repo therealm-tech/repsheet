@@ -40,7 +40,7 @@ HEALTHCHECK CMD ["/usr/local/bin/repsheet-api", "healthcheck"]
 ENTRYPOINT ["/usr/local/bin/repsheet-api"]
 CMD ["serve"]
 
-FROM nginx:1.31.10-alpine3.24@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS webapp
+FROM nginx:1.31.11-alpine3.24@sha256:05bbdd396baa23e1a0d84ea5d8794b5fc2ff3f1039570159041fd859d7fec96e AS webapp
 # The base ships busybox, openssl and libxml2 revisions with HIGH CVEs that fail the Trivy image
 # scan; these upgrades pull in the fixed ones. Alpine keeps only the latest revision, so a stale pin
 # breaks the build: Renovate moves each one, and the repology repo must follow the base's Alpine release.
