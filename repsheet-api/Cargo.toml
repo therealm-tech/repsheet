@@ -12,13 +12,13 @@ anyhow = "1.0.105"
 argon2 = "0.6.0"
 axum = "0.8.9"
 base64 = "0.23.1"
-chrono = { version = "0.4.45", features = ["serde"] }
+chrono = { version = "0.4.46", features = ["serde"] }
 clap = { version = "4.6.10", features = ["derive", "env"] }
 indexmap = "2.14.2"
-rand = "0.10.4"
+rand = "0.10.5"
 schemars = { version = "1.2.3", features = ["chrono04", "uuid1"] }
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 sha2 = "0.11.3"
 sqlx = { version = "0.9.1", default-features = false, features = ["postgres", "uuid", "chrono", "macros", "migrate", "runtime-tokio", "tls-rustls"] }
 thiserror = "2.0.21"
@@ -34,5 +34,5 @@ workspace = true
 
 [dev-dependencies]
 http-body-util = "0.1.5"
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 tower = { version = "0.5.3", features = ["util"] }
