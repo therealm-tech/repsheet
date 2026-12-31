@@ -31,12 +31,12 @@ repos:
         exclude: ^charts/[^/]+/templates/
 
   - repo: https://github.com/hadolint/hadolint
-    rev: 2eece55955ced00200be9729e9728cb7dacca505  # frozen: v2.15.1
+    rev: 9d75f797d356d495aa12dc0d4d0afc03f418d57b  # frozen: v2.20.0
     hooks:
       - id: hadolint
 
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
+    rev: a8821fe59d8acea05adef9c37bbe982230518200  # frozen: v1.34.0
     hooks:
       - id: zizmor
         args:
@@ -63,7 +63,7 @@ repos:
           - --no-global
 
   - repo: https://github.com/sqlfluff/sqlfluff
-    rev: b623d891afe88ca7866fed41c57175db8f027867  # frozen: 4.6.0
+    rev: 5e6c6e8b3ad21f038c1b5c6233f09b55a990140b  # frozen: 4.6.1
     hooks:
       - id: sqlfluff-lint
 
